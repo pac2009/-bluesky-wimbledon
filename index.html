@@ -183,6 +183,12 @@
     margin: 12px 0 4px;
     display: block;
   }
+  .name-label { color: var(--ink); font-size: 0.85rem; margin: 14px 0 0; }
+  .name-row { margin-top: 6px; }
+  #playerNameInput.input-error {
+    border-color: var(--power);
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
+  }
   .hint { font-size: 0.74rem; color: var(--ink-muted); margin-top: 6px; }
   .hint code {
     font-family: ui-monospace, SFMono-Regular, monospace;
@@ -592,8 +598,9 @@
           <div class="stats-grid" id="draftStats"></div>
         </div>
       </div>
-      <div class="input-row">
-        <input type="text" id="playerNameInput" placeholder="選手名（例：いあ！いあ！）" maxlength="20">
+      <label class="field-label name-label" for="playerNameInput">👇 選手名を入れてね！</label>
+      <div class="input-row name-row">
+        <input type="text" id="playerNameInput" placeholder="お名前を入れてね（例：いあ！いあ！）" maxlength="20" autocomplete="off" enterkeyhint="done">
         <button class="btn-primary" id="registerBtn">コートに登録</button>
       </div>
       <div class="hint" id="draftSource"></div>
@@ -1102,7 +1109,7 @@ $("imgInput").addEventListener("change", function (ev) {
       }
       draftFighter = {
         id: "u-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-        name: (file.name || "").replace(/\.[^.]+$/, "").slice(0, 20) || "チャレンジャー",
+        name: "",
         type: "user",
         p: stats.p, s: stats.s, t: stats.t,
         img: sig.dataUrl,
@@ -1121,16 +1128,34 @@ function showDraft(sourceNote) {
   $("draftAvatar").innerHTML = renderAvatarHtml(draftFighter);
   $("draftHashText").textContent = "ID #" + draftFighter.code + " ・ P" + draftFighter.p + " / S" + draftFighter.s + " / T" + draftFighter.t;
   $("draftStats").innerHTML = statsRowsHtml(draftFighter.p, draftFighter.s, draftFighter.t);
-  $("playerNameInput").value = draftFighter.name;
+  $("playerNameInput").value = draftFighter.name || "";
+  $("playerNameInput").classList.remove("input-error");
   var src = sourceNote || "";
   if (draftFighter.handle) src += " ／ @" + draftFighter.handle;
   $("draftSource").textContent = src;
   $("draftArea").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
+$("playerNameInput").addEventListener("input", function () {
+  this.classList.remove("input-error");
+});
+
+$("playerNameInput").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") { e.preventDefault(); $("registerBtn").click(); }
+});
+
 $("registerBtn").addEventListener("click", function () {
   if (!draftFighter) return;
-  var nameVal = ($("playerNameInput").value || "").trim().slice(0, 20) || "チャレンジャー";
+  var nameInput = $("playerNameInput");
+  var nameVal = (nameInput.value || "").trim().slice(0, 20);
+  if (!nameVal) {
+    nameInput.classList.add("input-error");
+    showToast("お名前を入れてね！");
+    nameInput.focus();
+    nameInput.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  nameInput.classList.remove("input-error");
   draftFighter.name = nameVal;
 
   /* 同じID（同じ投稿）が既にあれば置き換え */
