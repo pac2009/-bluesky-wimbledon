@@ -263,12 +263,13 @@
   .stats-grid { display: grid; gap: 5px; }
   .stat-row {
     display: grid;
-    grid-template-columns: 66px 1fr 44px;
+    grid-template-columns: 78px 1fr 44px;
     align-items: center;
     gap: 6px;
     font-size: 0.75rem;
     font-weight: 700;
   }
+  .stat-row > span:first-child { white-space: nowrap; }
   .bar-track {
     height: 8px;
     border-radius: 999px;
@@ -396,7 +397,7 @@
     border: 1px solid var(--border);
   }
   .status-bars .stats-grid { gap: 3px; }
-  .status-bars .stat-row { grid-template-columns: 52px 1fr 34px; font-size: 0.68rem; }
+  .status-bars .stat-row { grid-template-columns: 76px 1fr 32px; font-size: 0.68rem; gap: 4px; }
   .status-bars .bar-track { height: 6px; }
   .battle-controls { display: flex; gap: 8px; margin-top: 12px; justify-content: center; flex-wrap: wrap; }
   .log-list { margin-top: 12px; display: grid; gap: 8px; }
