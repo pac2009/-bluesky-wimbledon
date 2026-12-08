@@ -414,6 +414,14 @@
   .status-bars .stat-row { grid-template-columns: 76px 1fr 32px; font-size: 0.68rem; gap: 4px; }
   .status-bars .bar-track { height: 6px; }
   .battle-controls { display: flex; gap: 8px; margin-top: 12px; justify-content: center; flex-wrap: wrap; }
+  .match-note {
+    margin-top: 8px;
+    font-size: 0.7rem;
+    line-height: 1.45;
+    color: var(--ink-muted);
+    text-align: center;
+    font-weight: 600;
+  }
   .log-list { margin-top: 12px; display: grid; gap: 8px; }
   .log-round {
     background: var(--surface);
@@ -459,6 +467,13 @@
     text-align: center;
     font-weight: 900;
     font-size: 1rem;
+  }
+  .winner-banner .winner-mode {
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+    margin-bottom: 2px;
   }
   .winner-banner .winner-sets {
     margin-top: 6px;
@@ -649,10 +664,12 @@
     </div>
 
     <div class="battle-controls">
-      <button class="btn-primary" id="startMatchBtn">🎾 試合開始！（オート）</button>
-      <button class="btn-accent" id="stepMatchBtn">1セットずつ進める</button>
+      <button class="btn-primary" id="startMatchBtn">🎾 今日の公式戦（日替わり）</button>
+      <button class="btn-accent" id="randomMatchBtn">🎲 ランダム対戦</button>
+      <button class="btn-ghost" id="stepMatchBtn">1セットずつ進める</button>
       <button class="btn-ghost" id="resetMatchBtn" style="display:none;">リセット</button>
     </div>
+    <div class="match-note" id="matchNote">📅 今日の公式戦は、日本時間の日付＋対戦カード＋セット番号から手を決めます。同じ日・同じカードなら、誰の画面でも同じ展開・同じ勝敗になります。</div>
 
     <div class="log-list" id="battleLog"></div>
     <div id="winnerArea" style="display:none;"></div>
@@ -743,6 +760,50 @@ function judgeByStats(a, b) {
 function isMatchOver(round, s1, s2) {
   if (round < 3) return (s1 === 2 || s2 === 2);
   return s1 !== s2;
+}
+
+/* ---------- 日替わり公式戦のシード ----------
+   日本時間の日付＋P1＋P2＋セット番号から決定的に手を決める。
+   同じ日・同じカードなら誰のブラウザでも同じ展開・同じ勝敗になる。 */
+
+/* 日本時間（Asia/Tokyo）の YYYY-MM-DD */
+function jstDateKey(now) {
+  var d = now === undefined ? new Date() : new Date(now);
+  try {
+    var parts = new Intl.DateTimeFormat("en-US-u-ca-gregory-nu-latn", {
+      timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(d);
+    var got = {};
+    for (var i = 0; i < parts.length; i++) got[parts[i].type] = parts[i].value;
+    if (got.year && got.month && got.day) return got.year + "-" + got.month + "-" + got.day;
+  } catch (e) { /* Intl が使えない環境は下のフォールバック */ }
+  var t = new Date(d.getTime() + 9 * 3600000); // JST は UTC+9（固定）
+  var mm = ("0" + (t.getUTCMonth() + 1)).slice(-2);
+  var dd = ("0" + t.getUTCDate()).slice(-2);
+  return t.getUTCFullYear() + "-" + mm + "-" + dd;
+}
+
+/* 選手ごとの安定キー（画像アップロード選手の id は端末ごとに変わるので code+名前を使う） */
+function fighterSeedKey(f) {
+  if (!f) return "-";
+  if (typeof f.id === "string" && f.id.indexOf("u-") === 0) {
+    return "user:" + (f.code || "") + ":" + (f.name || "");
+  }
+  return String(f.id || f.name || "-");
+}
+
+function officialSeedBase(dateKey, p1, p2) {
+  return [dateKey, fighterSeedKey(p1), fighterSeedKey(p2)].join("|");
+}
+
+/* seed文字列 → 0〜6 の手番号 */
+function rollFromSeed(seedStr) {
+  return Math.floor(mulberry32(fnv1a(seedStr))() * 7);
+}
+
+/* 日付・カード・セット番号・手番（1=P1 / 2=P2）で決まる抽選値 */
+function officialRoll(seedBase, round, side) {
+  return rollFromSeed(seedBase + "#" + round + "#P" + side);
 }
 
 /* =========================================================
@@ -1461,23 +1522,32 @@ function resetMatch() {
   $("winnerArea").style.display = "none";
   $("winnerArea").innerHTML = "";
   $("startMatchBtn").style.display = "inline-block";
+  $("randomMatchBtn").style.display = "inline-block";
   $("stepMatchBtn").style.display = "inline-block";
   $("resetMatchBtn").style.display = "none";
   $("matchStatus").textContent = "選手を選んで試合開始";
   renderArenaHeader();
 }
 
-function initMatch() {
+function initMatch(mode) {
   var p1 = findFighter(selectedP1Id) || NPC_FIGHTERS[2];
   var p2 = findFighter(selectedP2Id) || NPC_FIGHTERS[0];
-  match = { p1: p1, p2: p2, s1: 0, s2: 0, round: 0, logs: [], finished: false };
+  var m = mode === "random" ? "random" : "official";
+  var dateKey = m === "official" ? jstDateKey() : null;
+  match = {
+    p1: p1, p2: p2, s1: 0, s2: 0, round: 0, logs: [], finished: false,
+    mode: m,
+    dateKey: dateKey,
+    seedBase: m === "official" ? officialSeedBase(dateKey, p1, p2) : null
+  };
   $("battleLog").innerHTML = "";
   $("winnerArea").style.display = "none";
   $("winnerArea").innerHTML = "";
   $("startMatchBtn").style.display = "none";
+  $("randomMatchBtn").style.display = "none";
   $("stepMatchBtn").style.display = "inline-block";
   $("resetMatchBtn").style.display = "inline-block";
-  $("matchStatus").textContent = "試合中！";
+  $("matchStatus").textContent = m === "official" ? "📅 " + dateKey + " 公式戦" : "🎲 ランダム対戦";
   renderArenaHeader();
 }
 
@@ -1485,8 +1555,14 @@ function playOneRound() {
   if (!match || match.finished) return;
   match.round++;
   var sudden = match.round > 3;
-  var m1 = rollMove(match.p1);
-  var m2 = rollMove(match.p2);
+  var m1, m2;
+  if (match.mode === "official") {
+    m1 = rollMove(match.p1, officialRoll(match.seedBase, match.round, 1));
+    m2 = rollMove(match.p2, officialRoll(match.seedBase, match.round, 2));
+  } else {
+    m1 = rollMove(match.p1);
+    m2 = rollMove(match.p2);
+  }
   var res = judgeRound(m1, m2);
   if (res === 1) match.s1++;
   if (res === 2) match.s2++;
@@ -1525,16 +1601,21 @@ function finishMatch() {
   match.finished = true;
   stopAuto();
   $("stepMatchBtn").style.display = "none";
-  $("matchStatus").textContent = "試合終了！";
+  $("startMatchBtn").style.display = "inline-block";
+  $("randomMatchBtn").style.display = "inline-block";
+  $("resetMatchBtn").style.display = "inline-block";
+  $("matchStatus").textContent = match.mode === "official" ? "📅 " + match.dateKey + " 公式戦 終了" : "🎲 ランダム対戦 終了";
 
   var champ = match.s1 > match.s2 ? match.p1 : match.p2;
   var lastRound = match.round;
   var champSide = match.s1 > match.s2 ? 1 : 2;
   var marksP1 = setMarksText(1);
   var marksP2 = setMarksText(2);
+  var modeLine = match.mode === "official" ? "📅 " + match.dateKey + " 公式戦" : "🎲 ランダム練習試合";
 
   var shareText = [
     "🎾 ウィンブルドン・バトラー 結果",
+    modeLine + (match.mode === "official" ? "（同じ日・同じカードなら同じ勝負）" : ""),
     match.p1.name + " (🔥" + match.p1.p + "/⚡" + match.p1.s + "/🌀" + match.p1.t + ") " + match.s1 + " - " + match.s2 + " " + match.p2.name + " (🔥" + match.p2.p + "/⚡" + match.p2.s + "/🌀" + match.p2.t + ")",
     match.p1.name + " " + marksP1,
     match.p2.name + " " + marksP2,
@@ -1548,6 +1629,7 @@ function finishMatch() {
   wEl.style.display = "block";
   wEl.innerHTML = '' +
     '<div class="winner-banner">' +
+      '<div class="winner-mode">' + escapeHtml(modeLine) + '</div>' +
       '<div class="winner-title">🏆 勝者：' + escapeHtml(champ.name) + '！（' + match.s1 + " - " + match.s2 + '）</div>' +
       '<div class="winner-sets">' +
         '<span class="ws-name">' + (champSide === 1 ? '👑 ' : '') + escapeHtml(match.p1.name) + '</span><span class="ws-marks">' + escapeHtml(marksP1) + '</span>' +
@@ -1558,7 +1640,7 @@ function finishMatch() {
     '<div class="copy-row">' +
       '<button class="btn-primary btn-sm" id="copyResultBtn">📋 結果をコピー</button>' +
       '<button class="btn-accent btn-sm" id="shareApiBtn">Blueskyに投稿</button>' +
-      '<button class="btn-ghost btn-sm" id="rematchBtn">🔁 もう一戦！</button>' +
+      '<button class="btn-ghost btn-sm" id="rematchBtn">' + (match.mode === "official" ? "🎲 ランダムでもう一戦！" : "🔁 もう一戦！") + '</button>' +
     '</div>';
 
   $("copyResultBtn").addEventListener("click", function () { copyText(shareText, "結果をコピーしたよ！"); });
@@ -1566,7 +1648,7 @@ function finishMatch() {
     window.open("https://bsky.app/intent/compose?text=" + encodeURIComponent(shareText), "_blank", "noopener");
   });
   $("rematchBtn").addEventListener("click", function () {
-    initMatch();
+    initMatch("random");
     startAuto();
   });
   wEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -1585,13 +1667,18 @@ function startAuto() {
 }
 
 $("startMatchBtn").addEventListener("click", function () {
-  initMatch();
+  initMatch("official");
+  startAuto();
+});
+
+$("randomMatchBtn").addEventListener("click", function () {
+  initMatch("random");
   startAuto();
 });
 
 $("stepMatchBtn").addEventListener("click", function () {
   if (!match || match.finished) {
-    initMatch();
+    initMatch("official");
   }
   playOneRound();
   if (match.finished) stopAuto();
