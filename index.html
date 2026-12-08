@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>🎾 ウィンブルドン・バトラー</title>
+<meta name="description" content="Blueskyの投稿イラストから選手を作って、三すくみの3本勝負で戦うWebアプリ。合計7点・素数バランスで誰でも即エントリー。">
+<meta property="og:title" content="🎾 ウィンブルドン・バトラー">
+<meta property="og:description" content="Blueskyの投稿イラストから選手を作って、三すくみの3本勝負で戦うWebアプリ。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#114726">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%BE%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f4f7f2;
+    --surface: #ffffff;
+    --surface-alt: #eaf1e6;
+    --ink: #17241a;
+    --ink-muted: #526356;
+    --court: #1b6b3a;
+    --court-dark: #114726;
+    --court-light: #2d8a50;
+    --accent: #d4af37;
+    --accent-bg: #fdf6dc;
+    --power: #d9483b;
+    --speed: #2575d8;
+    --tech: #8b45d6;
+    --border: #d5e0d0;
+    --shadow: 0 4px 14px rgba(17, 71, 38, 0.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1711;
+      --surface: #17241b;
+      --surface-alt: #1f3125;
+      --ink: #eef4ef;
+      --ink-muted: #9eb3a3;
+      --court: #238348;
+      --court-dark: #14502b;
+      --court-light: #35a05e;
+      --accent: #e5c158;
+      --accent-bg: #2e2918;
+      --power: #ef675b;
+      --speed: #569bf0;
+      --tech: #b074f0;
+      --border: #2c4132;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    line-height: 1.5;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+
+  /* ---------- Header ---------- */
+  .header {
+    background: linear-gradient(135deg, var(--court-dark), var(--court));
+    color: #fff;
+    padding: 18px 16px 16px;
+    border-bottom: 3px solid var(--accent);
+    position: relative;
+    overflow: hidden;
+  }
+  .header::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(90deg,
+      rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 24px,
+      transparent 24px, transparent 48px);
+    pointer-events: none;
+  }
+  .header-inner { max-width: 920px; margin: 0 auto; position: relative; z-index: 1; }
+  .title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  h1 { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: 0.02em; }
+  .badge {
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .subtitle { margin: 4px 0 0; font-size: 0.8rem; opacity: 0.9; }
+
+  /* ---------- Layout ---------- */
+  .container {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  @media (min-width: 760px) {
+    .container { grid-template-columns: 1fr 1fr; align-items: start; }
+    .full-span { grid-column: 1 / -1; }
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    margin: 0 0 10px;
+    font-size: 0.98rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .rule-bar {
+    background: var(--surface-alt);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 0.8rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+  }
+  .rule-bar span { display: inline-flex; align-items: center; gap: 4px; }
+
+  /* ---------- Colors: 3 attributes ---------- */
+  .c-power { color: var(--power); }
+  .c-speed { color: var(--speed); }
+  .c-tech  { color: var(--tech); }
+  .fill-power { background: var(--power); }
+  .fill-speed { background: var(--speed); }
+  .fill-tech  { background: var(--tech); }
+
+  /* ---------- Inputs ---------- */
+  .input-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .input-row > input[type="text"] { flex: 1 1 180px; }
+  input[type="text"] {
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 0.92rem;
+    font-weight: 600;
+    font-family: inherit;
+  }
+  input[type="text"]:focus-visible, button:focus-visible, .upload-zone:focus-visible {
+    outline: 2px solid var(--court-light);
+    outline-offset: 2px;
+  }
+  button {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+    font-family: inherit;
+  }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--court); color: #fff; }
+  .btn-accent { background: var(--accent); color: #1a1500; }
+  .btn-ghost { background: var(--surface-alt); color: var(--ink); }
+  .btn-sm { padding: 6px 10px; font-size: 0.76rem; border-radius: 8px; }
+  .field-label {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--ink-muted);
+    margin: 12px 0 4px;
+    display: block;
+  }
+  .hint { font-size: 0.74rem; color: var(--ink-muted); margin-top: 6px; }
+  .hint code {
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    background: var(--surface-alt);
+    padding: 1px 5px;
+    border-radius: 5px;
+    font-size: 0.72rem;
+  }
+
+  /* ---------- Uploader ---------- */
+  .upload-zone {
+    border: 2px dashed var(--court-light);
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+    background: var(--surface-alt);
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.15s ease;
+    display: block;
+    margin-top: 6px;
+  }
+  .upload-zone:active { transform: scale(0.99); }
+  .upload-zone input { display: none; }
+  .upload-icon { font-size: 1.8rem; line-height: 1; }
+  .upload-text { font-size: 0.88rem; font-weight: 700; margin-top: 6px; }
+  .upload-sub { font-size: 0.74rem; color: var(--ink-muted); margin-top: 2px; }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0 4px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: var(--ink-muted);
+  }
+  .divider::before, .divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ---------- Fighter ---------- */
+  .fighter-preview {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-top: 12px;
+    padding: 10px;
+    border-radius: 12px;
+    background: var(--surface-alt);
+  }
+  .avatar {
+    width: 68px;
+    height: 68px;
+    border-radius: 12px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: #fff;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .avatar img, .avatar svg { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .fighter-info { flex: 1; min-width: 0; }
+  .fighter-name {
+    font-weight: 800;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fighter-meta { font-size: 0.74rem; color: var(--ink-muted); margin-bottom: 6px; }
+
+  .stats-grid { display: grid; gap: 5px; }
+  .stat-row {
+    display: grid;
+    grid-template-columns: 66px 1fr 44px;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .bar-track {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(127, 127, 127, 0.18);
+    overflow: hidden;
+  }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+  .stat-val {
+    text-align: right;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 0.74rem;
+  }
+
+  /* ---------- Roster ---------- */
+  .roster-list { display: grid; gap: 8px; }
+  .empty-note {
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+    padding: 8px;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+  }
+  .roster-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    background: var(--bg);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+    text-align: left;
+  }
+  .roster-item.selected { border-color: var(--court); background: var(--surface-alt); }
+  .roster-item .avatar { width: 52px; height: 52px; }
+  .roster-actions { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+  .roster-stats-mini { display: flex; gap: 8px; font-size: 0.75rem; font-weight: 800; margin-top: 2px; }
+  .pill { font-size: 0.65rem; padding: 2px 6px; border-radius: 6px; font-weight: 700; }
+  .pill-npc { background: var(--surface-alt); color: var(--ink-muted); }
+  .pill-user { background: var(--accent-bg); color: var(--ink); font-weight: 800; }
+  .pill-bsky { background: var(--court); color: #fff; }
+
+  /* ---------- Hashtag search ---------- */
+  .result-list { display: grid; gap: 8px; margin-top: 10px; max-height: 520px; overflow-y: auto; }
+  .result-item {
+    display: flex;
+    gap: 9px;
+    padding: 8px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    align-items: flex-start;
+  }
+  .result-thumb {
+    width: 54px;
+    height: 54px;
+    border-radius: 9px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+  }
+  .result-body { flex: 1; min-width: 0; }
+  .result-name { font-size: 0.8rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .result-text {
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+  }
+  .result-btns { display: flex; gap: 4px; margin-top: 5px; flex-wrap: wrap; }
+  .result-btns button { padding: 4px 8px; font-size: 0.7rem; border-radius: 6px; }
+
+  /* ---------- Arena ---------- */
+  .arena-box {
+    background: linear-gradient(180deg, var(--surface-alt), var(--surface));
+    border: 2px solid var(--court);
+    border-radius: 16px;
+    padding: 14px;
+  }
+  .vs-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+  }
+  .vs-side { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+  .vs-side .avatar { width: 64px; height: 64px; }
+  .vs-name {
+    font-weight: 800;
+    font-size: 0.85rem;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .vs-score {
+    font-family: "Barlow Condensed", "JetBrains Mono", monospace;
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: var(--court);
+    line-height: 1;
+  }
+  .vs-badge {
+    font-weight: 900;
+    font-size: 1.1rem;
+    color: var(--accent);
+    background: var(--court-dark);
+    padding: 6px 10px;
+    border-radius: 999px;
+  }
+  .status-bars {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 12px;
+    padding: 10px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .status-bars .stats-grid { gap: 3px; }
+  .status-bars .stat-row { grid-template-columns: 52px 1fr 34px; font-size: 0.68rem; }
+  .status-bars .bar-track { height: 6px; }
+  .battle-controls { display: flex; gap: 8px; margin-top: 12px; justify-content: center; flex-wrap: wrap; }
+  .log-list { margin-top: 12px; display: grid; gap: 8px; }
+  .log-round {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 0.82rem;
+    animation: popIn 0.22s ease;
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .log-head {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 800;
+    margin-bottom: 4px;
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+  }
+  .log-moves {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-weight: 800;
+    font-size: 0.9rem;
+    margin-bottom: 4px;
+  }
+  .winner-banner {
+    margin-top: 12px;
+    background: var(--accent-bg);
+    border: 2px solid var(--accent);
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+    font-weight: 900;
+    font-size: 1rem;
+  }
+  .share-box {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.78rem;
+    white-space: pre-wrap;
+    user-select: text;
+    -webkit-user-select: text;
+    word-break: break-word;
+  }
+  .copy-row { margin-top: 8px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .toast {
+    font-size: 0.76rem;
+    color: var(--court);
+    font-weight: 800;
+    margin-top: 6px;
+    text-align: center;
+    min-height: 1.2em;
+  }
+  .challenge-banner {
+    display: none;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--accent-bg);
+    border: 2px solid var(--accent);
+    font-size: 0.82rem;
+    font-weight: 800;
+  }
+  .loading { opacity: 0.7; }
+  .error-text { color: var(--power); font-weight: 700; }
+  footer {
+    max-width: 920px;
+    margin: 6px auto 0;
+    padding: 0 16px;
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+    text-align: center;
+    line-height: 1.7;
+  }
+  footer a { color: var(--court); }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="title-row">
+      <h1>🎾 ウィンブルドン・バトラー</h1>
+      <span class="badge">合計7点・素数バランス</span>
+    </div>
+    <p class="subtitle">Blueskyの投稿イラストを選手にして、三すくみ確率の3本勝負で勝ち上がろう</p>
+  </div>
+</header>
+
+<main class="container">
+
+  <section class="card full-span">
+    <div class="rule-bar">
+      <span><span class="c-power">🔥 パワー</span> ＞ <span class="c-tech">🌀 テクニック</span></span>
+      <span><span class="c-tech">🌀 テクニック</span> ＞ <span class="c-speed">⚡ スピード</span></span>
+      <span><span class="c-speed">⚡ スピード</span> ＞ <span class="c-power">🔥 パワー</span></span>
+      <span>（3本勝負・同点サドンデス）</span>
+    </div>
+  </section>
+
+  <!-- 1. Entry -->
+  <section class="card">
+    <h2 class="card-title">
+      <span>1. 選手をエントリー</span>
+      <span class="pill pill-bsky">Bluesky投稿 / 画像</span>
+    </h2>
+
+    <label class="field-label" for="postUrlInput">Blueskyの投稿URL</label>
+    <div class="input-row">
+      <input type="text" id="postUrlInput" placeholder="https://bsky.app/profile/…/post/…" autocomplete="off" spellcheck="false">
+      <button class="btn-primary" id="loadPostBtn">読み込み</button>
+    </div>
+    <div class="hint">投稿に画像があればその画像、なければ投稿者アイコンを選手にします。</div>
+
+    <div class="divider">または</div>
+
+    <label class="upload-zone" for="imgInput">
+      <div class="upload-icon">📸</div>
+      <div class="upload-text">画像をアップロード</div>
+      <div class="upload-sub">イラスト・猫・ぬい写真から自動で7点を割り振り！</div>
+      <input id="imgInput" type="file" accept="image/*">
+    </label>
+
+    <div id="draftArea" style="display:none;">
+      <div class="fighter-preview">
+        <div class="avatar" id="draftAvatar"></div>
+        <div class="fighter-info">
+          <div class="fighter-meta" id="draftHashText">数値化完了</div>
+          <div class="stats-grid" id="draftStats"></div>
+        </div>
+      </div>
+      <div class="input-row">
+        <input type="text" id="playerNameInput" placeholder="選手名（例：いあ！いあ！）" maxlength="20">
+        <button class="btn-primary" id="registerBtn">コートに登録</button>
+      </div>
+      <div class="hint" id="draftSource"></div>
+    </div>
+  </section>
+
+  <!-- 2. Hashtag search -->
+  <section class="card">
+    <h2 class="card-title">
+      <span>2. ハッシュタグで選手を探す</span>
+      <span class="pill pill-npc">最新25件</span>
+    </h2>
+    <div class="input-row">
+      <input type="text" id="tagInput" placeholder="#猫" autocomplete="off" spellcheck="false">
+      <button class="btn-primary" id="searchBtn">検索</button>
+    </div>
+    <div class="hint">先頭の # は自動で補います。画像付きの投稿を優先して並べます。</div>
+    <div class="result-list" id="tagResults"></div>
+    <div class="hint" id="tagStatus"></div>
+  </section>
+
+  <!-- 3. My roster -->
+  <section class="card">
+    <h2 class="card-title">
+      <span>3. あなたの選手（タップでP1）</span>
+      <span class="pill pill-user" id="myCount">0</span>
+    </h2>
+    <div class="roster-list" id="myRoster"></div>
+  </section>
+
+  <!-- 4. Opponent roster -->
+  <section class="card">
+    <h2 class="card-title">
+      <span>4. 対戦相手を選ぶ（P2）</span>
+      <span class="pill pill-npc">仮エントリー4名</span>
+    </h2>
+    <div class="roster-list" id="opponentRoster"></div>
+  </section>
+
+  <!-- 5. Arena -->
+  <section class="card full-span arena-box">
+    <h2 class="card-title">
+      <span>5. センターコート対戦</span>
+      <span id="matchStatus" style="font-size:0.78rem; color:var(--ink-muted); font-weight:700;">選手を選んで試合開始</span>
+    </h2>
+
+    <div class="challenge-banner" id="challengeBanner"></div>
+
+    <div class="vs-header">
+      <div class="vs-side">
+        <div class="avatar" id="p1Avatar"></div>
+        <div class="vs-name" id="p1Name">P1 未選択</div>
+        <div class="vs-score" id="p1Score">0</div>
+      </div>
+      <div class="vs-badge">VS</div>
+      <div class="vs-side">
+        <div class="avatar" id="p2Avatar"></div>
+        <div class="vs-name" id="p2Name">P2 未選択</div>
+        <div class="vs-score" id="p2Score">0</div>
+      </div>
+    </div>
+
+    <div class="status-bars">
+      <div class="stats-grid" id="p1StatsArena"></div>
+      <div class="stats-grid" id="p2StatsArena"></div>
+    </div>
+
+    <div class="battle-controls">
+      <button class="btn-primary" id="startMatchBtn">🎾 試合開始！（オート）</button>
+      <button class="btn-accent" id="stepMatchBtn">1セットずつ進める</button>
+      <button class="btn-ghost" id="resetMatchBtn" style="display:none;">リセット</button>
+    </div>
+
+    <div class="log-list" id="battleLog"></div>
+    <div id="winnerArea" style="display:none;"></div>
+    <div class="toast" id="toastMsg"></div>
+  </section>
+
+</main>
+
+<footer>
+  数値は投稿のAT-URI（または画像のピクセル）から決定的に算出します。同じ投稿・画像なら毎回同じステータス。<br>
+  データはサーバーに保存されません（このブラウザのlocalStorageのみ）。Blueskyの公開APIを使用しています。<br>
+  <a href="https://bsky.app" target="_blank" rel="noopener noreferrer">Bluesky</a> ・ 合計7点 / 1項目あたり1〜5点 / 各項目の確率は n/7
+</footer>
+
+<script>
+"use strict";
+
+/* =========================================================
+   ENGINE START  (pure logic — deterministic & testable)
+   ========================================================= */
+
+function fnv1a(str) {
+  var h = 2166136261 >>> 0;
+  for (var i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
+function mulberry32(a) {
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* 合計7点・各項目1〜5点。同じ seed からは必ず同じ配分。 */
+function hashToStats(seedStr) {
+  var h = fnv1a(String(seedStr));
+  var rnd = mulberry32(h);
+  var vals = [1, 1, 1];
+  var remaining = 4;
+  var guard = 0;
+  while (remaining > 0 && guard++ < 200) {
+    var idx = Math.floor(rnd() * 3);
+    if (idx > 2) idx = 2;
+    if (vals[idx] < 5) { vals[idx]++; remaining--; }
+  }
+  return {
+    p: vals[0],
+    s: vals[1],
+    t: vals[2],
+    code: h.toString(16).toUpperCase().padStart(8, "0").slice(0, 6)
+  };
+}
+
+var MOVES = ["power", "speed", "tech"];
+
+/* 各項目の抽選確率は n/7 */
+function rollMove(fighter, r) {
+  var roll = (typeof r === "number") ? r : Math.floor(Math.random() * 7);
+  if (roll < 0) roll = 0;
+  if (roll > 6) roll = 6;
+  if (roll < fighter.p) return "power";
+  if (roll < fighter.p + fighter.s) return "speed";
+  return "tech";
+}
+
+/* 1 = P1の勝ち, 2 = P2の勝ち, 0 = あいこ
+   パワー > テクニック > スピード > パワー */
+function judgeRound(m1, m2) {
+  if (m1 === m2) return 0;
+  if ((m1 === "power" && m2 === "tech") ||
+      (m1 === "tech" && m2 === "speed") ||
+      (m1 === "speed" && m2 === "power")) return 1;
+  return 2;
+}
+
+function judgeByStats(a, b) {
+  // 使わないが仕様の明文化用（三すくみの対応表）
+  return judgeRound(a, b);
+}
+
+/* 3本勝負：先に2勝、または3セット終了時にリードで勝利。同点なら延長サドンデス。 */
+function isMatchOver(round, s1, s2) {
+  if (round < 3) return (s1 === 2 || s2 === 2);
+  return s1 !== s2;
+}
+
+/* =========================================================
+   ENGINE END
+   ========================================================= */
+
+/* ---------- Static data ---------- */
+var SVG_PRESETS = {
+  queen: '<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#fde2e4"/><circle cx="40" cy="42" r="22" fill="#ffd6a5"/><path d="M18 36 Q40 12 62 36" fill="#d9483b"/><polygon points="26,22 33,10 40,20 47,10 54,22" fill="#d4af37"/><circle cx="33" cy="43" r="2.8" fill="#222"/><circle cx="47" cy="43" r="2.8" fill="#222"/><path d="M35 52 Q40 56 45 52" stroke="#222" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>',
+  hayabusa: '<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#dbeafe"/><circle cx="40" cy="44" r="21" fill="#ffe5d9"/><path d="M16 40 L28 18 L42 26 L56 16 L64 40" fill="#2575d8"/><rect x="20" y="34" width="40" height="6" rx="3" fill="#fff"/><circle cx="33" cy="46" r="2.8" fill="#222"/><circle cx="47" cy="46" r="2.8" fill="#222"/><path d="M34 54 L46 53" stroke="#222" stroke-width="2.5" stroke-linecap="round"/></svg>',
+  maron: '<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#f3e8ff"/><polygon points="20,34 25,14 38,26" fill="#e08e45"/><polygon points="60,34 55,14 42,26" fill="#e08e45"/><circle cx="40" cy="45" r="21" fill="#f4a261"/><circle cx="33" cy="44" r="3" fill="#222"/><circle cx="47" cy="44" r="3" fill="#222"/><polygon points="38,50 42,50 40,53" fill="#d9483b"/><path d="M35 55 Q40 58 45 55" stroke="#222" stroke-width="2" fill="none"/></svg>',
+  tako: '<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#dcfce7"/><circle cx="40" cy="36" r="20" fill="#f472b6"/><path d="M22 54 Q26 68 32 54 Q36 68 42 54 Q48 68 54 54 Q58 68 62 52" stroke="#f472b6" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="33" cy="36" r="3" fill="#111"/><circle cx="47" cy="36" r="3" fill="#111"/><circle cx="40" cy="45" r="3" fill="#fff"/></svg>'
+};
+
+var NPC_FIGHTERS = [
+  { id: "npc-queen",   name: "剛速球のエリザベス", type: "npc", p: 4, s: 2, t: 1, svg: SVG_PRESETS.queen,   bio: "パワー全振りの重砲サーバー" },
+  { id: "npc-hayabusa", name: "閃光のはやぶさ",     type: "npc", p: 1, s: 5, t: 1, svg: SVG_PRESETS.hayabusa, bio: "ネット際に一瞬で詰める超速攻" },
+  { id: "npc-maron",   name: "技巧派マロン",       type: "npc", p: 2, s: 1, t: 4, svg: SVG_PRESETS.maron,   bio: "魔球ドロップで翻弄する茶トラ" },
+  { id: "npc-tako",    name: "変幻のタコ選手",     type: "npc", p: 2, s: 3, t: 2, svg: SVG_PRESETS.tako,    bio: "バランスよく読みにくい曲者" }
+];
+
+var STORAGE_KEY_FIGHTERS = "wb_custom_fighters_v2";
+var STORAGE_KEY_SEL_P1 = "wb_selected_p1_v2";
+var STORAGE_KEY_SEL_P2 = "wb_selected_p2_v2";
+
+var customFighters = [];
+var selectedP1Id = null;
+var selectedP2Id = NPC_FIGHTERS[0].id;
+var draftFighter = null;
+var match = null;
+var autoTimer = null;
+var stepMode = false;
+
+/* ---------- Small helpers ---------- */
+function $(id) { return document.getElementById(id); }
+
+function escapeHtml(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+function showToast(msg) {
+  var el = $("toastMsg");
+  if (!el) return;
+  el.textContent = msg || "";
+  if (msg) setTimeout(function () { if (el.textContent === msg) el.textContent = ""; }, 2800);
+}
+
+function copyText(text, okMsg) {
+  var done = function () { showToast(okMsg || "コピーしたよ！"); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+  } else {
+    fallbackCopy(text);
+    done();
+  }
+}
+
+function fallbackCopy(text) {
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.top = "-1000px";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
+}
+
+function pageUrl() {
+  return location.origin + location.pathname;
+}
+
+/* ---------- Persistence ---------- */
+function loadState() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY_FIGHTERS);
+    if (raw) {
+      var arr = JSON.parse(raw);
+      if (Array.isArray(arr)) customFighters = arr.filter(function (f) { return f && f.id && typeof f.p === "number"; });
+    }
+    var p1 = localStorage.getItem(STORAGE_KEY_SEL_P1);
+    var p2 = localStorage.getItem(STORAGE_KEY_SEL_P2);
+    if (p1) selectedP1Id = p1;
+    if (p2) selectedP2Id = p2;
+  } catch (e) { /* private mode etc. */ }
+  if (!selectedP1Id && customFighters.length > 0) selectedP1Id = customFighters[0].id;
+  if (selectedP1Id && !findFighter(selectedP1Id)) selectedP1Id = null;
+  if (!findFighter(selectedP2Id)) selectedP2Id = NPC_FIGHTERS[0].id;
+}
+
+function saveFighters() {
+  try {
+    localStorage.setItem(STORAGE_KEY_FIGHTERS, JSON.stringify(customFighters));
+  } catch (e) {
+    showToast("保存容量がいっぱい。古い選手を整理してね");
+  }
+}
+
+function saveSelection() {
+  try {
+    if (selectedP1Id) localStorage.setItem(STORAGE_KEY_SEL_P1, selectedP1Id);
+    else localStorage.removeItem(STORAGE_KEY_SEL_P1);
+    localStorage.setItem(STORAGE_KEY_SEL_P2, selectedP2Id || "");
+  } catch (e) {}
+}
+
+function getAllFighters() { return customFighters.concat(NPC_FIGHTERS); }
+
+function findFighter(id) {
+  if (!id) return null;
+  var all = getAllFighters();
+  for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+  return null;
+}
+
+/* ---------- Rendering: avatar & stats ---------- */
+function renderAvatarHtml(fighter) {
+  if (fighter.img) {
+    return '<img src="' + escapeHtml(fighter.img) + '" alt="' + escapeHtml(fighter.name) + '" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">';
+  }
+  if (fighter.svg) return fighter.svg;
+  return '<span>🎾</span>';
+}
+
+function statsRowsHtml(p, s, t) {
+  var pct = function (v) { return Math.round((v / 7) * 100); };
+  return '' +
+    '<div class="stat-row"><span class="c-power">🔥 パワー</span>' +
+      '<div class="bar-track"><div class="bar-fill fill-power" style="width:' + pct(p) + '%"></div></div>' +
+      '<span class="stat-val">' + p + '/7</span></div>' +
+    '<div class="stat-row"><span class="c-speed">⚡ スピード</span>' +
+      '<div class="bar-track"><div class="bar-fill fill-speed" style="width:' + pct(s) + '%"></div></div>' +
+      '<span class="stat-val">' + s + '/7</span></div>' +
+    '<div class="stat-row"><span class="c-tech">🌀 テクニック</span>' +
+      '<div class="bar-track"><div class="bar-fill fill-tech" style="width:' + pct(t) + '%"></div></div>' +
+      '<span class="stat-val">' + t + '/7</span></div>';
+}
+
+function miniStatsHtml(f) {
+  return '<div class="roster-stats-mini">' +
+    '<span class="c-power">🔥' + f.p + '</span>' +
+    '<span class="c-speed">⚡' + f.s + '</span>' +
+    '<span class="c-tech">🌀' + f.t + '</span>' +
+    '</div>';
+}
+
+function typePillHtml(f) {
+  if (f.type === "npc") return '<span class="pill pill-npc">NPC</span>';
+  if (f.type === "bsky") return '<span class="pill pill-bsky">Bluesky</span>';
+  return '<span class="pill pill-user">登録選手</span>';
+}
+
+/* ---------- Rendering: rosters ---------- */
+function renderRosters() {
+  /* my roster */
+  var myEl = $("myRoster");
+  $("myCount").textContent = customFighters.length;
+  if (customFighters.length === 0) {
+    myEl.innerHTML = '<div class="empty-note">まだ選手がいないよ。上の欄にBlueskyの投稿URLを貼るか、画像をアップしてね！（仮選手同士の対戦もOK）</div>';
+  } else {
+    myEl.innerHTML = customFighters.map(function (f) {
+      var challenge = f.bskyUrl
+        ? '<button class="btn-ghost btn-sm" data-act="challenge" data-id="' + escapeHtml(f.id) + '">🔗 挑戦状リンクをコピー</button>'
+        : '';
+      return '' +
+        '<div class="roster-item' + (f.id === selectedP1Id ? ' selected' : '') + '" data-act="selP1" data-id="' + escapeHtml(f.id) + '" role="button" tabindex="0">' +
+          '<div class="avatar">' + renderAvatarHtml(f) + '</div>' +
+          '<div class="fighter-info">' +
+            '<div class="fighter-name">' + escapeHtml(f.name) + ' ' + typePillHtml(f) + '</div>' +
+            (f.handle ? '<div class="fighter-meta">@' + escapeHtml(f.handle) + '</div>' : '<div class="fighter-meta">ID #' + escapeHtml(f.code || '—') + '</div>') +
+            miniStatsHtml(f) +
+          '</div>' +
+          '<div class="roster-actions">' + challenge +
+            '<button class="btn-ghost btn-sm" data-act="del" data-id="' + escapeHtml(f.id) + '">削除</button>' +
+          '</div>' +
+        '</div>';
+    }).join("");
+  }
+
+  /* opponent roster: NPC first, then my registered fighters */
+  var oppEl = $("opponentRoster");
+  var allOpp = NPC_FIGHTERS.concat(customFighters);
+  oppEl.innerHTML = allOpp.map(function (f) {
+    var bio = f.bio || (f.handle ? '@' + f.handle : '');
+    return '' +
+      '<div class="roster-item' + (f.id === selectedP2Id ? ' selected' : '') + '" data-act="selP2" data-id="' + escapeHtml(f.id) + '" role="button" tabindex="0">' +
+        '<div class="avatar">' + renderAvatarHtml(f) + '</div>' +
+        '<div class="fighter-info">' +
+          '<div class="fighter-name">' + escapeHtml(f.name) + ' ' + typePillHtml(f) + '</div>' +
+          '<div class="fighter-meta">' + escapeHtml(bio) + '</div>' +
+          miniStatsHtml(f) +
+        '</div>' +
+      '</div>';
+  }).join("");
+}
+
+/* ---------- Rendering: arena ---------- */
+function renderArenaHeader() {
+  var p1 = findFighter(selectedP1Id);
+  var p2 = findFighter(selectedP2Id) || NPC_FIGHTERS[0];
+  var p1Shown = p1 || NPC_FIGHTERS[2];
+
+  $("p1Avatar").innerHTML = renderAvatarHtml(p1Shown);
+  $("p1Name").textContent = p1Shown.name + (p1 ? "" : " (仮)");
+  $("p2Avatar").innerHTML = renderAvatarHtml(p2);
+  $("p2Name").textContent = p2.name;
+  $("p1Score").textContent = match ? match.s1 : 0;
+  $("p2Score").textContent = match ? match.s2 : 0;
+  $("p1StatsArena").innerHTML = statsRowsHtml(p1Shown.p, p1Shown.s, p1Shown.t);
+  $("p2StatsArena").innerHTML = statsRowsHtml(p2.p, p2.s, p2.t);
+}
+
+function renderAll() {
+  renderRosters();
+  renderArenaHeader();
+}
+
+/* ---------- Entry: image upload ---------- */
+function imageToSignature(img) {
+  var size = 64;
+  var canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  var ctx = canvas.getContext("2d", { willReadFrequently: true });
+  var minSide = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
+  if (!minSide) minSide = 1;
+  var sx = ((img.naturalWidth || img.width) - minSide) / 2;
+  var sy = ((img.naturalHeight || img.height) - minSide) / 2;
+  ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+  var data = ctx.getImageData(0, 0, size, size).data;
+  var h = 2166136261 >>> 0;
+  for (var i = 0; i < data.length; i += 4) {
+    h ^= data[i];     h = Math.imul(h, 16777619) >>> 0;
+    h ^= data[i + 1]; h = Math.imul(h, 16777619) >>> 0;
+    h ^= data[i + 2]; h = Math.imul(h, 16777619) >>> 0;
+  }
+  /* 表示用の縮小画像も作る（同じcanvasから） */
+  var display = document.createElement("canvas");
+  display.width = 160;
+  display.height = 160;
+  display.getContext("2d").drawImage(canvas, 0, 0, 160, 160);
+  return { hash: h >>> 0, dataUrl: display.toDataURL("image/jpeg", 0.78) };
+}
+
+$("imgInput").addEventListener("change", function (ev) {
+  var file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  if (!/^image\//.test(file.type)) { showToast("画像ファイルを選んでね"); return; }
+  var reader = new FileReader();
+  reader.onload = function (e) {
+    var img = new Image();
+    img.onload = function () {
+      var sig, stats;
+      try {
+        sig = imageToSignature(img);
+        stats = hashToStats("img:" + sig.hash.toString(16));
+      } catch (err) {
+        showToast("この画像は読み込めなかったよ");
+        return;
+      }
+      draftFighter = {
+        id: "u-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        name: (file.name || "").replace(/\.[^.]+$/, "").slice(0, 20) || "チャレンジャー",
+        type: "user",
+        p: stats.p, s: stats.s, t: stats.t,
+        img: sig.dataUrl,
+        code: stats.code
+      };
+      showDraft("画像のピクセルから数値化しました");
+    };
+    img.onerror = function () { showToast("この画像は読み込めなかったよ"); };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+function showDraft(sourceNote) {
+  $("draftArea").style.display = "block";
+  $("draftAvatar").innerHTML = renderAvatarHtml(draftFighter);
+  $("draftHashText").textContent = "ID #" + draftFighter.code + " ・ P" + draftFighter.p + " / S" + draftFighter.s + " / T" + draftFighter.t;
+  $("draftStats").innerHTML = statsRowsHtml(draftFighter.p, draftFighter.s, draftFighter.t);
+  $("playerNameInput").value = draftFighter.name;
+  var src = sourceNote || "";
+  if (draftFighter.handle) src += " ／ @" + draftFighter.handle;
+  $("draftSource").textContent = src;
+  $("draftArea").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+$("registerBtn").addEventListener("click", function () {
+  if (!draftFighter) return;
+  var nameVal = ($("playerNameInput").value || "").trim().slice(0, 20) || "チャレンジャー";
+  draftFighter.name = nameVal;
+
+  /* 同じID（同じ投稿）が既にあれば置き換え */
+  var idx = -1;
+  for (var i = 0; i < customFighters.length; i++) if (customFighters[i].id === draftFighter.id) { idx = i; break; }
+  if (idx >= 0) customFighters.splice(idx, 1);
+  customFighters.unshift(draftFighter);
+  if (customFighters.length > 20) customFighters = customFighters.slice(0, 20);
+
+  selectedP1Id = draftFighter.id;
+  saveFighters();
+  saveSelection();
+
+  var added = draftFighter;
+  draftFighter = null;
+  $("draftArea").style.display = "none";
+  $("imgInput").value = "";
+  $("postUrlInput").value = "";
+  resetMatch();
+  renderAll();
+  showToast("「" + added.name + "」をコートに登録したよ！");
+});
+
+/* ---------- Bluesky public API ---------- */
+var API_HOSTS = ["https://public.api.bsky.app", "https://api.bsky.app"];
+
+function bskyFetch(path) {
+  var i = 0;
+  function attempt() {
+    var host = API_HOSTS[i];
+    return fetch(host + path, { headers: { "Accept": "application/json" }, mode: "cors" })
+      .then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (data) {
+          if (res.ok) return data;
+          /* CDNブロック(403)や5xxはミラーで再試行 */
+          if ((res.status === 403 || res.status >= 500) && i + 1 < API_HOSTS.length) {
+            i++;
+            return attempt();
+          }
+          var msg = (data && data.message) ? data.message : ("HTTP " + res.status);
+          throw new Error(msg);
+        });
+      })
+      .catch(function (err) {
+        if (i + 1 < API_HOSTS.length && !/^HTTP|not found|Invalid|NotFound/i.test(err.message || "")) {
+          i++;
+          return attempt();
+        }
+        throw err;
+      });
+  }
+  return attempt();
+}
+
+function parseBskyPostUrl(input) {
+  var s = String(input || "").trim();
+  if (!s) return null;
+  var at = s.match(/^at:\/\/([^/]+)\/app\.bsky\.feed\.post\/([^/?#]+)/);
+  if (at) return { actor: at[1], rkey: at[2] };
+  s = s.replace(/^https?:\/\//i, "").replace(/^www\./i, "");
+  var m = s.match(/^bsky\.app\/profile\/([^/]+)\/post\/([^/?#]+)/);
+  if (m) return { actor: decodeURIComponent(m[1]), rkey: m[2] };
+  return null;
+}
+
+function bskyUrlFromUri(uri, handle) {
+  var m = String(uri || "").match(/^at:\/\/([^/]+)\/app\.bsky\.feed\.post\/(.+)$/);
+  if (!m) return "";
+  return "https://bsky.app/profile/" + (handle || m[1]) + "/post/" + m[2];
+}
+
+function hasType(type, needle) {
+  return String(type || "").indexOf(needle) >= 0;
+}
+
+function postImageList(post) {
+  var out = [];
+  var e = post && post.embed;
+  function push(imgs) {
+    if (!imgs || !imgs.length) return;
+    for (var i = 0; i < imgs.length; i++) {
+      var im = imgs[i];
+      if (!im) continue;
+      var full = im.fullsize || im.thumb;
+      if (full) out.push({ full: full, thumb: im.thumb || full });
+    }
+  }
+  if (e) {
+    push(e.images);
+    if (e.media) push(e.media.images);
+    if (!out.length && hasType(e.$type, "embed.video") && e.thumbnail) {
+      out.push({ full: e.thumbnail, thumb: e.thumbnail });
+    }
+    if (!out.length && e.external && e.external.thumb) {
+      out.push({ full: e.external.thumb, thumb: e.external.thumb });
+    }
+  }
+  return out;
+}
+
+function fighterFromPost(post) {
+  var author = post.author || {};
+  var stats = hashToStats("at-uri:" + post.uri);
+  var imgs = postImageList(post);
+  var handle = author.handle || "";
+  var displayName = (author.displayName || handle || "挑戦者").slice(0, 20);
+  var text = (post.record && post.record.text) ? post.record.text.replace(/\s+/g, " ").trim() : "";
+  return {
+    id: "bsky:" + post.uri,
+    name: displayName,
+    type: "bsky",
+    p: stats.p, s: stats.s, t: stats.t,
+    img: imgs.length ? imgs[0].full : (author.avatar || ""),
+    imgIsAvatar: !imgs.length,
+    bskyUrl: bskyUrlFromUri(post.uri, handle),
+    handle: handle,
+    postUri: post.uri,
+    code: stats.code,
+    bio: text.slice(0, 80)
+  };
+}
+
+function fetchPost(rawUrl) {
+  var parsed = parseBskyPostUrl(rawUrl);
+  if (!parsed) {
+    return Promise.reject(new Error("Blueskyの投稿URL（https://bsky.app/profile/…/post/…）を入れてね"));
+  }
+  var atUri = "at://" + parsed.actor + "/app.bsky.feed.post/" + parsed.rkey;
+  var path = "/xrpc/app.bsky.feed.getPostThread?uri=" + encodeURIComponent(atUri) + "&depth=0";
+  return bskyFetch(path).catch(function (err) {
+    if (/^did:/.test(parsed.actor)) throw err;
+    /* ハンドルの解決に失敗した場合だけ resolveHandle を挟む */
+    return bskyFetch("/xrpc/com.atproto.identity.resolveHandle?handle=" + encodeURIComponent(parsed.actor))
+      .then(function (r) {
+        var uri2 = "at://" + r.did + "/app.bsky.feed.post/" + parsed.rkey;
+        return bskyFetch("/xrpc/app.bsky.feed.getPostThread?uri=" + encodeURIComponent(uri2) + "&depth=0");
+      });
+  }).then(function (data) {
+    var t = data && data.thread;
+    var post = t && (t.post || (t.$type === "app.bsky.feed.post" ? t : null));
+    if (!post) throw new Error("この投稿は取得できませんでした（削除・非公開の可能性）");
+    return post;
+  });
+}
+
+$("loadPostBtn").addEventListener("click", function () {
+  var btn = this;
+  var url = $("postUrlInput").value;
+  btn.disabled = true;
+  btn.textContent = "読み込み中…";
+  fetchPost(url).then(function (post) {
+    draftFighter = fighterFromPost(post);
+    showDraft(draftFighter.imgIsAvatar ? "投稿に画像がないので投稿者アイコンを使用" : "投稿画像から数値化しました");
+  }).catch(function (err) {
+    showToast("読み込めなかったよ：" + (err.message || "ネットワークエラー"));
+  }).then(function () {
+    btn.disabled = false;
+    btn.textContent = "読み込み";
+  });
+});
+
+$("postUrlInput").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") { e.preventDefault(); $("loadPostBtn").click(); }
+});
+
+/* ---------- Hashtag search ---------- */
+function stripHash(tag) {
+  var t = String(tag || "").trim().replace(/^#+/, "").replace(/\s+/g, "");
+  return t;
+}
+
+$("searchBtn").addEventListener("click", function () {
+  var tag = stripHash($("tagInput").value);
+  var listEl = $("tagResults");
+  var statusEl = $("tagStatus");
+  if (!tag) { showToast("ハッシュタグを入れてね"); return; }
+
+  var btn = this;
+  btn.disabled = true;
+  btn.textContent = "検索中…";
+  listEl.innerHTML = "";
+  statusEl.textContent = "#" + tag + " を検索しています…";
+
+  var path = "/xrpc/app.bsky.feed.searchPosts?q=" + encodeURIComponent("#" + tag) + "&limit=25";
+  bskyFetch(path).then(function (data) {
+    var posts = (data && data.posts) || [];
+    if (!posts.length) {
+      statusEl.textContent = "#" + tag + " の投稿が見つからなかったよ";
+      return;
+    }
+    /* 画像付きを優先（順序は保つ） */
+    var withImg = [], without = [];
+    posts.forEach(function (p) {
+      if (!p || !p.author) return;
+      (postImageList(p).length ? withImg : without).push(p);
+    });
+    var ordered = withImg.concat(without);
+    statusEl.textContent = "#" + tag + "：" + ordered.length + "件（画像付き " + withImg.length + "件）";
+
+    listEl.innerHTML = ordered.map(function (p, i) {
+      var imgs = postImageList(p);
+      var thumb = imgs.length ? imgs[0].thumb : (p.author.avatar || "");
+      var name = p.author.displayName || p.author.handle;
+      var text = (p.record && p.record.text) ? p.record.text.replace(/\s+/g, " ").trim() : "";
+      var uri = p.uri;
+      return '' +
+        '<div class="result-item">' +
+          (thumb
+            ? '<img class="result-thumb" src="' + escapeHtml(thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
+            : '<div class="result-thumb"></div>') +
+          '<div class="result-body">' +
+            '<div class="result-name">' + escapeHtml(name) + '</div>' +
+            '<div class="result-text">' + escapeHtml(text.slice(0, 90)) + '</div>' +
+            '<div class="result-btns">' +
+              '<button class="btn-primary" data-act="tagP1" data-uri="' + escapeHtml(uri) + '">P1へ</button>' +
+              '<button class="btn-accent" data-act="tagP2" data-uri="' + escapeHtml(uri) + '">P2へ</button>' +
+              '<button class="btn-ghost" data-act="tagLink" data-uri="' + escapeHtml(uri) + '">🔗</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }).join("");
+  }).catch(function (err) {
+    statusEl.innerHTML = '<span class="error-text">検索できなかったよ：' + escapeHtml(err.message || "ネットワークエラー") + '</span>';
+  }).then(function () {
+    btn.disabled = false;
+    btn.textContent = "検索";
+  });
+});
+
+$("tagInput").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") { e.preventDefault(); $("searchBtn").click(); }
+});
+
+function registerFromUri(uri, asP1) {
+  return fetchPost(uri).then(function (post) {
+    var f = fighterFromPost(post);
+    var existing = null;
+    for (var i = 0; i < customFighters.length; i++) if (customFighters[i].id === f.id) existing = customFighters[i];
+    if (!existing) {
+      customFighters.unshift(f);
+      if (customFighters.length > 20) customFighters = customFighters.slice(0, 20);
+      saveFighters();
+    }
+    if (asP1) selectedP1Id = f.id; else selectedP2Id = f.id;
+    saveSelection();
+    resetMatch();
+    renderAll();
+    showToast(f.name + " を " + (asP1 ? "P1" : "P2") + " にエントリーしたよ！");
+  }).catch(function (err) {
+    showToast("エントリーできなかったよ：" + (err.message || "ネットワークエラー"));
+  });
+}
+
+/* ---------- Roster event delegation ---------- */
+function bindRosterClicks(el) {
+  function handler(ev) {
+    var btn = ev.target.closest("[data-act]");
+    if (!btn || !el.contains(btn)) return;
+    var act = btn.getAttribute("data-act");
+    var id = btn.getAttribute("data-id");
+    if (act === "selP1") {
+      if (btn.getAttribute("data-role") === "delete") return;
+    }
+    if (act === "del") {
+      ev.stopPropagation();
+      deleteFighter(id);
+      return;
+    }
+    if (act === "challenge") {
+      ev.stopPropagation();
+      var f = findFighter(id);
+      if (f && f.bskyUrl) {
+        var link = pageUrl() + "?vs=" + encodeURIComponent(f.bskyUrl);
+        copyText(link, "挑戦状リンクをコピーしたよ！ 貼って勝負を挑もう");
+      }
+      return;
+    }
+    if (act === "selP1") {
+      selectedP1Id = id;
+      saveSelection();
+      resetMatch();
+      renderAll();
+      return;
+    }
+    if (act === "selP2") {
+      selectedP2Id = id;
+      saveSelection();
+      resetMatch();
+      renderAll();
+    }
+  }
+  el.addEventListener("click", handler);
+  el.addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter" || ev.key === " ") {
+      var item = ev.target.closest(".roster-item");
+      if (item && el.contains(item)) { ev.preventDefault(); item.click(); }
+    }
+  });
+}
+bindRosterClicks($("myRoster"));
+bindRosterClicks($("opponentRoster"));
+
+/* hashtag result buttons */
+$("tagResults").addEventListener("click", function (ev) {
+  var btn = ev.target.closest("[data-act]");
+  if (!btn) return;
+  var act = btn.getAttribute("data-act");
+  var uri = btn.getAttribute("data-uri");
+  if (act === "tagP1") registerFromUri(uri, true);
+  else if (act === "tagP2") registerFromUri(uri, false);
+  else if (act === "tagLink") {
+    var parsed = parseBskyPostUrl(uri);
+    var url = parsed ? bskyUrlFromUri(uri, parsed.actor) : uri;
+    copyText(url, "投稿リンクをコピーしたよ");
+  }
+});
+
+function deleteFighter(id) {
+  customFighters = customFighters.filter(function (f) { return f.id !== id; });
+  if (selectedP1Id === id) selectedP1Id = customFighters.length ? customFighters[0].id : null;
+  if (selectedP2Id === id) selectedP2Id = NPC_FIGHTERS[0].id;
+  saveFighters();
+  saveSelection();
+  resetMatch();
+  renderAll();
+  showToast("選手を削除したよ");
+}
+
+/* ---------- Challenge link (?vs=) ---------- */
+function handleChallengeParam() {
+  var params = new URLSearchParams(location.search);
+  var vs = params.get("vs");
+  if (!vs) return;
+  var banner = $("challengeBanner");
+  banner.style.display = "block";
+  banner.textContent = "🎾 挑戦状が届いた！ 対戦相手を読み込み中…";
+
+  fetchPost(vs).then(function (post) {
+    var f = fighterFromPost(post);
+    var exists = false;
+    for (var i = 0; i < customFighters.length; i++) if (customFighters[i].id === f.id) exists = true;
+    if (!exists) {
+      customFighters.unshift(f);
+      if (customFighters.length > 20) customFighters = customFighters.slice(0, 20);
+      saveFighters();
+    }
+    selectedP2Id = f.id;
+    saveSelection();
+    resetMatch();
+    renderAll();
+    banner.textContent = "🎾 挑戦者「" + f.name + "」がコートに現れた！ あなたの選手を選んで試合開始！";
+  }).catch(function (err) {
+    banner.textContent = "挑戦状の読み込みに失敗しました：" + (err.message || "ネットワークエラー");
+  });
+}
+
+/* ---------- Match ---------- */
+var MOVE_LABEL = {
+  power: '<span class="c-power">🔥 パワー</span>',
+  speed: '<span class="c-speed">⚡ スピード</span>',
+  tech:  '<span class="c-tech">🌀 テクニック</span>'
+};
+
+function flavorText(winMove, winnerName) {
+  if (!winMove) return "読み合いが噛み合い、激しいラリーで引き分け！";
+  if (winMove === "power") return winnerName + " の剛速球が相手コートを打ち抜いた！";
+  if (winMove === "speed") return winnerName + " が電光石火のネットダッシュで決めた！";
+  return winnerName + " の絶妙なドロップショットがライン際に落ちた！";
+}
+
+function stopAuto() {
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+}
+
+function resetMatch() {
+  stopAuto();
+  match = null;
+  $("battleLog").innerHTML = "";
+  $("winnerArea").style.display = "none";
+  $("winnerArea").innerHTML = "";
+  $("startMatchBtn").style.display = "inline-block";
+  $("stepMatchBtn").style.display = "inline-block";
+  $("resetMatchBtn").style.display = "none";
+  $("matchStatus").textContent = "選手を選んで試合開始";
+  renderArenaHeader();
+}
+
+function initMatch() {
+  var p1 = findFighter(selectedP1Id) || NPC_FIGHTERS[2];
+  var p2 = findFighter(selectedP2Id) || NPC_FIGHTERS[0];
+  match = { p1: p1, p2: p2, s1: 0, s2: 0, round: 0, logs: [], finished: false };
+  $("battleLog").innerHTML = "";
+  $("winnerArea").style.display = "none";
+  $("winnerArea").innerHTML = "";
+  $("startMatchBtn").style.display = "none";
+  $("stepMatchBtn").style.display = "inline-block";
+  $("resetMatchBtn").style.display = "inline-block";
+  $("matchStatus").textContent = "試合中！";
+  renderArenaHeader();
+}
+
+function playOneRound() {
+  if (!match || match.finished) return;
+  match.round++;
+  var sudden = match.round > 3;
+  var m1 = rollMove(match.p1);
+  var m2 = rollMove(match.p2);
+  var res = judgeRound(m1, m2);
+  if (res === 1) match.s1++;
+  if (res === 2) match.s2++;
+
+  var winnerName = res === 1 ? match.p1.name : (res === 2 ? match.p2.name : null);
+  var winMove = res === 1 ? m1 : (res === 2 ? m2 : null);
+  var msg = flavorText(winMove, winnerName);
+  var roundLabel = sudden ? "延長サドンデス 第" + (match.round - 3) + "球" : "第" + match.round + "セット";
+  var resBadge = res === 1 ? "🏆 " + escapeHtml(match.p1.name) : (res === 2 ? "🏆 " + escapeHtml(match.p2.name) : "🤝 あいこ");
+
+  match.logs.push({ round: match.round, s1: match.s1, s2: match.s2, m1: m1, m2: m2, res: res });
+
+  var div = document.createElement("div");
+  div.className = "log-round";
+  div.innerHTML = '' +
+    '<div class="log-head"><span>' + escapeHtml(roundLabel) + '</span><span>' + resBadge + '</span></div>' +
+    '<div class="log-moves">' +
+      '<span>' + MOVE_LABEL[m1] + '</span>' +
+      '<span style="color:var(--ink-muted); font-size:0.75rem;">vs</span>' +
+      '<span>' + MOVE_LABEL[m2] + '</span>' +
+    '</div>' +
+    '<div>' + escapeHtml(msg) + '</div>';
+  $("battleLog").appendChild(div);
+  renderArenaHeader();
+
+  if (isMatchOver(match.round, match.s1, match.s2)) finishMatch();
+}
+
+function finishMatch() {
+  match.finished = true;
+  stopAuto();
+  $("stepMatchBtn").style.display = "none";
+  $("matchStatus").textContent = "試合終了！";
+
+  var champ = match.s1 > match.s2 ? match.p1 : match.p2;
+  var lastRound = match.round;
+
+  var shareText = [
+    "🎾 ウィンブルドン・バトラー 結果",
+    match.p1.name + " (🔥" + match.p1.p + "/⚡" + match.p1.s + "/🌀" + match.p1.t + ") " + match.s1 + " - " + match.s2 + " " + match.p2.name + " (🔥" + match.p2.p + "/⚡" + match.p2.s + "/🌀" + match.p2.t + ")",
+    "🏆 勝者：" + champ.name + (lastRound > 3 ? "（延長サドンデス決着）" : ""),
+    "#ウィンブルドンバトラー",
+    pageUrl()
+  ].join("\n");
+
+  var wEl = $("winnerArea");
+  wEl.style.display = "block";
+  wEl.innerHTML = '' +
+    '<div class="winner-banner">🏆 勝者：' + escapeHtml(champ.name) + '！（' + match.s1 + " - " + match.s2 + '）</div>' +
+    '<div class="share-box" id="shareBox">' + escapeHtml(shareText) + '</div>' +
+    '<div class="copy-row">' +
+      '<button class="btn-primary btn-sm" id="copyResultBtn">📋 結果をコピー</button>' +
+      '<button class="btn-accent btn-sm" id="shareApiBtn">Blueskyに投稿</button>' +
+      '<button class="btn-ghost btn-sm" id="rematchBtn">🔁 もう一戦！</button>' +
+    '</div>';
+
+  $("copyResultBtn").addEventListener("click", function () { copyText(shareText, "結果をコピーしたよ！"); });
+  $("shareApiBtn").addEventListener("click", function () {
+    window.open("https://bsky.app/intent/compose?text=" + encodeURIComponent(shareText), "_blank", "noopener");
+  });
+  $("rematchBtn").addEventListener("click", function () {
+    initMatch();
+    startAuto();
+  });
+  wEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function startAuto() {
+  stopAuto();
+  playOneRound();
+  if (match && !match.finished) {
+    autoTimer = setInterval(function () {
+      if (!match || match.finished) { stopAuto(); return; }
+      playOneRound();
+      if (match.finished) stopAuto();
+    }, 700);
+  }
+}
+
+$("startMatchBtn").addEventListener("click", function () {
+  initMatch();
+  startAuto();
+});
+
+$("stepMatchBtn").addEventListener("click", function () {
+  if (!match || match.finished) {
+    initMatch();
+  }
+  playOneRound();
+  if (match.finished) stopAuto();
+});
+
+$("resetMatchBtn").addEventListener("click", resetMatch);
+
+/* ---------- Boot ---------- */
+loadState();
+renderAll();
+resetMatch();
+
+/* 画像の参照先が消えた場合のフォールバック（アイコン表示） */
+document.addEventListener("error", function (ev) {
+  var t = ev.target;
+  if (t && t.tagName === "IMG" && t.closest(".avatar")) {
+    var holder = t.parentElement;
+    if (holder && !holder.querySelector("span")) {
+      t.style.display = "none";
+      var s = document.createElement("span");
+      s.textContent = "🎾";
+      holder.appendChild(s);
+    }
+  }
+}, true);
+
+handleChallengeParam();
+</script>
+</body>
+</html>
