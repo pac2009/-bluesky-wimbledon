@@ -378,6 +378,20 @@
     color: var(--court);
     line-height: 1;
   }
+  /* セットごとの星取表 ⭕️❌🔺 */
+  .vs-marks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1px 2px;
+    min-height: 1.4em;
+    font-size: 1.05rem;
+    line-height: 1;
+  }
+  .vs-marks .set-mark { line-height: 1; }
+  .vs-marks .set-mark.lose { opacity: 0.45; filter: grayscale(0.85); }
+  .vs-marks .set-mark.draw { opacity: 0.9; }
   .vs-badge {
     font-weight: 900;
     font-size: 1.1rem;
@@ -424,12 +438,18 @@
   .log-moves {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 6px;
+    gap: 8px;
     font-weight: 800;
     font-size: 0.9rem;
-    margin-bottom: 4px;
+    margin: 2px 0 4px;
   }
+  .log-side { display: flex; align-items: center; gap: 6px; flex: 1 1 0; min-width: 0; }
+  .log-side.left { justify-content: flex-end; }
+  .log-side.right { justify-content: flex-start; }
+  .log-vs { flex: 0 0 auto; color: var(--ink-muted); font-size: 0.75rem; }
+  .log-mark { flex: 0 0 auto; font-size: 1.6rem; line-height: 1; }
+  .log-mark.lose { opacity: 0.45; filter: grayscale(0.85); }
+  .log-side.is-loser .log-move { opacity: 0.62; }
   .winner-banner {
     margin-top: 12px;
     background: var(--accent-bg);
@@ -440,6 +460,25 @@
     font-weight: 900;
     font-size: 1rem;
   }
+  .winner-banner .winner-sets {
+    margin-top: 6px;
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    justify-content: center;
+    gap: 2px 10px;
+    font-size: 0.88rem;
+    font-weight: 800;
+  }
+  .winner-sets .ws-name {
+    text-align: right;
+    max-width: 10em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink-muted);
+  }
+  .winner-sets .ws-marks { text-align: left; letter-spacing: 0.14em; font-size: 1.05rem; }
   .share-box {
     margin-top: 8px;
     padding: 8px 10px;
@@ -594,12 +633,14 @@
         <div class="avatar" id="p1Avatar"></div>
         <div class="vs-name" id="p1Name">P1 未選択</div>
         <div class="vs-score" id="p1Score">0</div>
+        <div class="vs-marks" id="p1Marks" aria-label=""></div>
       </div>
       <div class="vs-badge">VS</div>
       <div class="vs-side">
         <div class="avatar" id="p2Avatar"></div>
         <div class="vs-name" id="p2Name">P2 未選択</div>
         <div class="vs-score" id="p2Score">0</div>
+        <div class="vs-marks" id="p2Marks" aria-label=""></div>
       </div>
     </div>
 
@@ -915,8 +956,40 @@ function renderArenaHeader() {
   $("p2Name").textContent = p2.name;
   $("p1Score").textContent = match ? match.s1 : 0;
   $("p2Score").textContent = match ? match.s2 : 0;
+  $("p1Marks").innerHTML = setMarksHtml(1);
+  $("p2Marks").innerHTML = setMarksHtml(2);
+  $("p1Marks").setAttribute("aria-label", "P1 のセット結果：" + setMarksText(1));
+  $("p2Marks").setAttribute("aria-label", "P2 のセット結果：" + setMarksText(2));
   $("p1StatsArena").innerHTML = statsRowsHtml(p1Shown.p, p1Shown.s, p1Shown.t);
   $("p2StatsArena").innerHTML = statsRowsHtml(p2.p, p2.s, p2.t);
+}
+
+/* ---------- 勝敗マーク（⭕️ 勝ち / ❌ 負け / 🔺 あいこ） ---------- */
+function markFor(res, side) {
+  if (res === 0) return "🔺";
+  return res === side ? "⭕️" : "❌";
+}
+function markClass(res, side) {
+  if (res === 0) return "draw";
+  return res === side ? "win" : "lose";
+}
+function markLabel(res, side) {
+  if (res === 0) return "あいこ";
+  return res === side ? "勝ち" : "負け";
+}
+function sideClass(res, side) {
+  if (res === 0) return "is-draw";
+  return res === side ? "is-winner" : "is-loser";
+}
+function setMarksHtml(side) {
+  if (!match || !match.logs || !match.logs.length) return "";
+  return match.logs.map(function (l) {
+    return '<span class="set-mark ' + markClass(l.res, side) + '">' + markFor(l.res, side) + '</span>';
+  }).join("");
+}
+function setMarksText(side) {
+  if (!match || !match.logs || !match.logs.length) return "まだなし";
+  return match.logs.map(function (l) { return markFor(l.res, side); }).join(" ");
 }
 
 function renderAll() {
@@ -1423,7 +1496,7 @@ function playOneRound() {
   var winMove = res === 1 ? m1 : (res === 2 ? m2 : null);
   var msg = flavorText(winMove, winnerName);
   var roundLabel = sudden ? "延長サドンデス 第" + (match.round - 3) + "球" : "第" + match.round + "セット";
-  var resBadge = res === 1 ? "🏆 " + escapeHtml(match.p1.name) : (res === 2 ? "🏆 " + escapeHtml(match.p2.name) : "🤝 あいこ");
+  var resBadge = res === 0 ? "🔺 あいこ" : "⭕️ 勝ち：" + escapeHtml(winnerName);
 
   match.logs.push({ round: match.round, s1: match.s1, s2: match.s2, m1: m1, m2: m2, res: res });
 
@@ -1432,9 +1505,15 @@ function playOneRound() {
   div.innerHTML = '' +
     '<div class="log-head"><span>' + escapeHtml(roundLabel) + '</span><span>' + resBadge + '</span></div>' +
     '<div class="log-moves">' +
-      '<span>' + MOVE_LABEL[m1] + '</span>' +
-      '<span style="color:var(--ink-muted); font-size:0.75rem;">vs</span>' +
-      '<span>' + MOVE_LABEL[m2] + '</span>' +
+      '<span class="log-side left ' + sideClass(res, 1) + '">' +
+        '<span class="log-move">' + MOVE_LABEL[m1] + '</span>' +
+        '<span class="log-mark ' + markClass(res, 1) + '" aria-label="' + markLabel(res, 1) + '">' + markFor(res, 1) + '</span>' +
+      '</span>' +
+      '<span class="log-vs">vs</span>' +
+      '<span class="log-side right ' + sideClass(res, 2) + '">' +
+        '<span class="log-mark ' + markClass(res, 2) + '" aria-label="' + markLabel(res, 2) + '">' + markFor(res, 2) + '</span>' +
+        '<span class="log-move">' + MOVE_LABEL[m2] + '</span>' +
+      '</span>' +
     '</div>' +
     '<div>' + escapeHtml(msg) + '</div>';
   $("battleLog").appendChild(div);
@@ -1451,10 +1530,16 @@ function finishMatch() {
 
   var champ = match.s1 > match.s2 ? match.p1 : match.p2;
   var lastRound = match.round;
+  var champSide = match.s1 > match.s2 ? 1 : 2;
+  var marksP1 = setMarksText(1);
+  var marksP2 = setMarksText(2);
 
   var shareText = [
     "🎾 ウィンブルドン・バトラー 結果",
     match.p1.name + " (🔥" + match.p1.p + "/⚡" + match.p1.s + "/🌀" + match.p1.t + ") " + match.s1 + " - " + match.s2 + " " + match.p2.name + " (🔥" + match.p2.p + "/⚡" + match.p2.s + "/🌀" + match.p2.t + ")",
+    match.p1.name + " " + marksP1,
+    match.p2.name + " " + marksP2,
+    "⭕️=勝ち ❌=負け 🔺=あいこ",
     "🏆 勝者：" + champ.name + (lastRound > 3 ? "（延長サドンデス決着）" : ""),
     "#ウィンブルドンバトラー",
     pageUrl()
@@ -1463,7 +1548,13 @@ function finishMatch() {
   var wEl = $("winnerArea");
   wEl.style.display = "block";
   wEl.innerHTML = '' +
-    '<div class="winner-banner">🏆 勝者：' + escapeHtml(champ.name) + '！（' + match.s1 + " - " + match.s2 + '）</div>' +
+    '<div class="winner-banner">' +
+      '<div class="winner-title">🏆 勝者：' + escapeHtml(champ.name) + '！（' + match.s1 + " - " + match.s2 + '）</div>' +
+      '<div class="winner-sets">' +
+        '<span class="ws-name">' + (champSide === 1 ? '👑 ' : '') + escapeHtml(match.p1.name) + '</span><span class="ws-marks">' + escapeHtml(marksP1) + '</span>' +
+        '<span class="ws-name">' + (champSide === 2 ? '👑 ' : '') + escapeHtml(match.p2.name) + '</span><span class="ws-marks">' + escapeHtml(marksP2) + '</span>' +
+      '</div>' +
+    '</div>' +
     '<div class="share-box" id="shareBox">' + escapeHtml(shareText) + '</div>' +
     '<div class="copy-row">' +
       '<button class="btn-primary btn-sm" id="copyResultBtn">📋 結果をコピー</button>' +
