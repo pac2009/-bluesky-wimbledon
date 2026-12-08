@@ -1072,7 +1072,8 @@ function hasType(type, needle) {
   return String(type || "").indexOf(needle) >= 0;
 }
 
-function postImageList(post) {
+/* 投稿に実際に添付された画像だけ（動画サムネやリンクのサムネは含めない） */
+function postRealImages(post) {
   var out = [];
   var e = post && post.embed;
   function push(imgs) {
@@ -1087,10 +1088,17 @@ function postImageList(post) {
   if (e) {
     push(e.images);
     if (e.media) push(e.media.images);
-    if (!out.length && hasType(e.$type, "embed.video") && e.thumbnail) {
+  }
+  return out;
+}
+
+function postImageList(post) {
+  var out = postRealImages(post);
+  var e = post && post.embed;
+  if (e && !out.length) {
+    if (hasType(e.$type, "embed.video") && e.thumbnail) {
       out.push({ full: e.thumbnail, thumb: e.thumbnail });
-    }
-    if (!out.length && e.external && e.external.thumb) {
+    } else if (e.external && e.external.thumb) {
       out.push({ full: e.external.thumb, thumb: e.external.thumb });
     }
   }
@@ -1187,13 +1195,15 @@ $("searchBtn").addEventListener("click", function () {
       statusEl.textContent = "#" + tag + " の投稿が見つからなかったよ";
       return;
     }
-    /* 画像付きを優先（順序は保つ） */
-    var withImg = [], without = [];
+    /* 画像付き → 動画/リンクのサムネ → テキストのみ の順（各グループ内は投稿順） */
+    var withImg = [], withThumb = [], without = [];
     posts.forEach(function (p) {
       if (!p || !p.author) return;
-      (postImageList(p).length ? withImg : without).push(p);
+      if (postRealImages(p).length) withImg.push(p);
+      else if (postImageList(p).length) withThumb.push(p);
+      else without.push(p);
     });
-    var ordered = withImg.concat(without);
+    var ordered = withImg.concat(withThumb, without);
     statusEl.textContent = "#" + tag + "：" + ordered.length + "件（画像付き " + withImg.length + "件）";
 
     listEl.innerHTML = ordered.map(function (p, i) {
@@ -1213,7 +1223,7 @@ $("searchBtn").addEventListener("click", function () {
             '<div class="result-btns">' +
               '<button class="btn-primary" data-act="tagP1" data-uri="' + escapeHtml(uri) + '">P1へ</button>' +
               '<button class="btn-accent" data-act="tagP2" data-uri="' + escapeHtml(uri) + '">P2へ</button>' +
-              '<button class="btn-ghost" data-act="tagLink" data-uri="' + escapeHtml(uri) + '">🔗</button>' +
+              '<button class="btn-ghost" data-act="tagLink" data-uri="' + escapeHtml(uri) + '">🔗 リンク</button>' +
             '</div>' +
           '</div>' +
         '</div>';
