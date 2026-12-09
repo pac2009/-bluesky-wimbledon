@@ -3443,10 +3443,11 @@ function renderArcade() {
 
   if (arc.last) {
     var lm = arc.last;
-    html += '<div class="sub-head" style="margin-top:12px;">直前の試合：' + escapeHtml(arc.challenger.name) +
-      ' <b>' + lm.s1 + "-" + lm.s2 + '</b> ' + escapeHtml(lm.opp.name) + '</div>';
-    html += '<div class="match-detail">' +
-      lm.logs.map(function (l) { return logRoundHtml(l, arc.challenger, lm.opp); }).join("") + '</div>';
+    html += '<details class="matches" style="margin-top:12px;"><summary>直前の試合：' +
+      escapeHtml(arc.challenger.name) + ' ' + lm.s1 + "-" + lm.s2 + ' ' + escapeHtml(lm.opp.name) +
+      '（タップで1球ずつ）</summary>' +
+      '<div class="match-detail" style="margin-top:8px;">' +
+      lm.logs.map(function (l) { return logRoundHtml(l, arc.challenger, lm.opp); }).join("") + '</div></details>';
   }
 
   var shareText = "", postText = "";
