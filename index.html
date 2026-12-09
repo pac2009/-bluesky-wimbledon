@@ -3784,9 +3784,9 @@ function cardBracketDrawName(ctx, name, x, cy, maxW, rowH, weight, color) {
 /* 不戦勝の箱：名前＋「不戦勝」バッジ（次ラウンドへ自動で進む） */
 function cardBracketByeBox(ctx, m, x, y, bw, bh) {
   var badge = "不戦勝";
-  var bs = Math.max(11, Math.round(bh * 0.28));
+  var bs = Math.max(11, Math.round(bh * 0.24));
   cardFont(ctx, "900", bs);
-  var bwid = Math.min(bw * 0.42, ctx.measureText(badge).width + 16);
+  var bwid = Math.min(bw * 0.38, ctx.measureText(badge).width + 16);
   var bhei = Math.min(bh - 4, bs + 12);
   var bx = x + bw - bwid - 2, by = y + (bh - bhei) / 2;
   ctx.save();
@@ -3801,7 +3801,7 @@ function cardBracketByeBox(ctx, m, x, y, bw, bh) {
   ctx.fillText(badge, bx + bwid / 2, by + bhei / 2 + 1);
 
   cardBracketDrawName(ctx, m.winner ? m.winner.name : "（空き）", x + 9, y + bh / 2,
-    bw - 18 - bwid - 10, bh, "900", "#ffffff");
+    bw - 18 - bwid - 10, bh / 2, "900", "#ffffff");
 }
 
 /* ブラケットの試合箱（上段＝P1／下段＝P2。勝者は金枠＋太字、敗者は淡色） */
@@ -3889,7 +3889,7 @@ function cardBracketConnector(ctx, x1, y1, y2, mx, x2, yp, hot) {
 /* 🏆 トーナメント表カード：ラウンドを横に並べ、優勝者を最後に大きく出す */
 function buildTournamentCard() {
   var rounds = trn.rounds, R = rounds.length, n0 = rounds[0].length;
-  var w = R >= 5 ? 1360 : CARD_W;
+  var w = R >= 5 ? 1440 : (R === 4 ? 1200 : CARD_W);
   var gapX = 26;
   var colW = Math.min(560, (w - 96 - gapX * (R - 1)) / R);
   var x0 = (w - (colW * R + gapX * (R - 1))) / 2;
