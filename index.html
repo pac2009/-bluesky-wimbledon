@@ -3860,11 +3860,11 @@ function cardBracketMatchBox(ctx, m, x, y, bw, bh) {
 
 /* 試合間の接続線（よくあるブラケットの形）。不戦勝から伸びる線は金色 */
 function cardBracketConnector(ctx, x1, y1, y2, mx, x2, yp, hot) {
-  var color = hot ? "rgba(232,200,106,0.88)" : "rgba(255,255,255,0.38)";
+  var color = hot ? "rgba(240,210,122,0.95)" : "rgba(255,255,255,0.55)";
   ctx.save();
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 3;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.beginPath();
