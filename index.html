@@ -1774,42 +1774,23 @@ function bskySearchUrl(tag) {
   return "https://bsky.app/search?q=" + encodeURIComponent("#" + tag);
 }
 
-$("searchBtn").addEventListener("click", function () {
-  var tag = stripHash($("tagInput").value);
-  var listEl = $("tagResults");
-  var statusEl = $("tagStatus");
-  if (!tag) { showToast("ハッシュタグを入れてね"); return; }
+/* 画像付き → 動画/リンクのサムネ → テキストのみ の順（各グループ内は投稿順） */
+function orderPostsForList(posts) {
+  var withImg = [], withThumb = [], without = [];
+  posts.forEach(function (p) {
+    try {
+      if (!p || !p.author) return;
+      if (postRealImages(p).length) withImg.push(p);
+      else if (postImageList(p).length) withThumb.push(p);
+      else without.push(p);
+    } catch (e) { /* 1件の壊れた投稿で全体を止めない */ }
+  });
+  return { ordered: withImg.concat(withThumb, without), withImgCount: withImg.length };
+}
 
-  var btn = this;
-  btn.disabled = true;
-  btn.textContent = "検索中…";
-  listEl.innerHTML = "";
-  statusEl.textContent = "#" + tag + " を検索しています…";
-
-  var path = "/xrpc/app.bsky.feed.searchPosts?q=" + encodeURIComponent("#" + tag) + "&limit=25";
-  bskyFetch(path).then(function (data) {
-    var posts = (data && data.posts) || [];
-    if (!posts.length) {
-      statusEl.innerHTML = "#" + escapeHtml(tag) + " の投稿が見つからなかったよ。" +
-        '<br>タグを変えて試してみて（例：#ブルスカウィンブルドン / #テニス）。' +
-        '<br><a href="' + bskySearchUrl(tag) + '" target="_blank" rel="noopener">Blueskyで「#' + escapeHtml(tag) + '」を検索する</a>';
-      return;
-    }
-    /* 画像付き → 動画/リンクのサムネ → テキストのみ の順（各グループ内は投稿順） */
-    var withImg = [], withThumb = [], without = [];
-    posts.forEach(function (p) {
-      try {
-        if (!p || !p.author) return;
-        if (postRealImages(p).length) withImg.push(p);
-        else if (postImageList(p).length) withThumb.push(p);
-        else without.push(p);
-      } catch (e) { /* 1件の壊れた投稿で全体を止めない */ }
-    });
-    var ordered = withImg.concat(withThumb, without);
-    statusEl.textContent = "#" + tag + "：" + ordered.length + "件（画像付き " + withImg.length + "件）";
-
-    listEl.innerHTML = ordered.map(function (p, i) {
-      try {
+function renderTagPosts(ordered) {
+  return ordered.map(function (p) {
+    try {
       var imgs = postImageList(p);
       var thumb = imgs.length ? imgs[0].thumb : ((p.author && p.author.avatar) || "");
       var name = (p.author && (p.author.displayName || p.author.handle)) || "";
@@ -1830,8 +1811,51 @@ $("searchBtn").addEventListener("click", function () {
             '</div>' +
           '</div>' +
         '</div>';
-      } catch (e) { return ""; }
-    }).join("");
+    } catch (e) { return ""; }
+  }).join("");
+}
+
+function bskyTextSearchUrl(tag) {
+  return "https://bsky.app/search?q=" + encodeURIComponent(tag);
+}
+
+$("searchBtn").addEventListener("click", function () {
+  var tag = stripHash($("tagInput").value);
+  var listEl = $("tagResults");
+  var statusEl = $("tagStatus");
+  if (!tag) { showToast("ハッシュタグを入れてね"); return; }
+
+  var btn = this;
+  btn.disabled = true;
+  btn.textContent = "検索中…";
+  listEl.innerHTML = "";
+  statusEl.textContent = "#" + tag + " を検索しています…";
+
+  var path = "/xrpc/app.bsky.feed.searchPosts?q=" + encodeURIComponent("#" + tag) + "&limit=25";
+  bskyFetch(path).then(function (data) {
+    var posts = (data && data.posts) || [];
+    if (posts.length) {
+      var hit = orderPostsForList(posts);
+      statusEl.textContent = "#" + tag + "：" + hit.ordered.length + "件（画像付き " + hit.withImgCount + "件）";
+      listEl.innerHTML = renderTagPosts(hit.ordered);
+      return;
+    }
+    /* タグ付き投稿が0件：# を外したタグ名テキストで本文検索へフォールバック */
+    statusEl.textContent = "#" + tag + " のタグ付き投稿は0件。本文に「" + tag + "」が入った投稿を探しています…";
+    var textPath = "/xrpc/app.bsky.feed.searchPosts?q=" + encodeURIComponent(tag) + "&limit=25";
+    return bskyFetch(textPath).then(function (data2) {
+      var posts2 = (data2 && data2.posts) || [];
+      if (!posts2.length) {
+        statusEl.innerHTML = "#" + escapeHtml(tag) + " の投稿が見つからなかったよ。" +
+          '<br>タグを変えて試してみて（例：#ブルスカウィンブルドン / #テニス）。' +
+          '<br><a href="' + bskySearchUrl(tag) + '" target="_blank" rel="noopener">Blueskyで「#' + escapeHtml(tag) + '」を検索する</a>';
+        return;
+      }
+      var hit2 = orderPostsForList(posts2);
+      statusEl.innerHTML = "タグとして付いた投稿はまだ0件みたい。本文に「" + escapeHtml(tag) + "」が入った投稿が " + hit2.ordered.length + "件 見つかったよ（タグとして認識させるには # の前にスペースを入れて投稿してね）" +
+        '<br><a href="' + bskyTextSearchUrl(tag) + '" target="_blank" rel="noopener">Blueskyで「' + escapeHtml(tag) + '」を本文検索する</a>';
+      listEl.innerHTML = renderTagPosts(hit2.ordered);
+    });
   }).catch(function (err) {
     statusEl.innerHTML = '<span class="error-text">検索できなかったよ：' + escapeHtml(err.message || "ネットワークエラー") + '</span>';
   }).then(function () {
