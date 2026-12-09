@@ -4473,7 +4473,7 @@ function buildArcadeCard(noImages, imgs) {
   var perCol = Math.max(1, Math.ceil(n / cols));
   var headBottom = 540, footH = 176, legendH = 64;
   var avail = CARD_MIN_H - headBottom - legendH - footH;
-  var rowH = Math.min(132, Math.max(34, Math.floor(avail / perCol)));
+  var rowH = Math.min(190, Math.max(34, Math.floor(avail / perCol)));
   var tableH = perCol * rowH;
   var h = Math.max(CARD_MIN_H, headBottom + tableH + legendH + footH);
   var tableTop = headBottom + Math.max(0, Math.floor((h - footH - legendH - headBottom - tableH) / 2));
@@ -4497,21 +4497,16 @@ function buildArcadeCard(noImages, imgs) {
   ctx.fillStyle = "#ffd75e";
   ctx.fillText(big, w / 2, 332);
 
-  /* 挑戦者（アバター＋名前） */
-  var avSize = 104, avTop = 366;
-  var nameFit = cardFitLines(ctx, a.challenger.name, 620, 44, 24, "900", 2);
+  /* 挑戦者（アバター＋「挑戦者：名前」） */
+  var avSize = 104, avTop = 372;
+  var chalLabel = "挑戦者：" + a.challenger.name;
+  var nameFit = cardFitLines(ctx, chalLabel, 640, 42, 22, "900", 2);
   cardFont(ctx, "900", nameFit.size);
   var nw = 0, li;
   for (li = 0; li < nameFit.lines.length; li++) nw = Math.max(nw, ctx.measureText(nameFit.lines[li]).width);
-  var blockW = avSize + 24 + Math.min(nw, 620);
+  var blockW = avSize + 24 + Math.min(nw, 640);
   var bx = Math.max(56, (w - blockW) / 2);
   cardDrawAvatar(ctx, a.challenger, noImages ? null : (imgs && imgs[0]), bx, avTop, avSize);
-
-  cardFont(ctx, "800", 22);
-  ctx.fillStyle = "rgba(255,255,255,0.62)";
-  ctx.textAlign = "left";
-  ctx.textBaseline = "alphabetic";
-  ctx.fillText("挑戦者", bx + avSize + 24, avTop - 8);
 
   var nlh = nameFit.size * 1.12;
   var ny0 = avTop + avSize / 2 - (nameFit.lines.length - 1) * nlh / 2 + nameFit.size * 0.36;
