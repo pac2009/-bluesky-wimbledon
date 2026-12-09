@@ -2559,12 +2559,7 @@ function startLeague(mode) {
     if (m.winnerSide === 1) { r1.w++; r2.l++; } else { r2.w++; r1.l++; }
   });
   rows.forEach(function (r) { r.pts = r.w * 3; r.diff = r.sw - r.sl; });
-  rows.sort(function (a, b) {
-    if (b.pts !== a.pts) return b.pts - a.pts;
-    if (b.diff !== a.diff) return b.diff - a.diff;
-    if (b.sw !== a.sw) return b.sw - a.sw;
-    return a.idx - b.idx;
-  });
+  rankLeagueRows(rows, matches);
   lg = {
     mode: mode, dateKey: dateKey, nonce: nonce, players: ordered,
     matches: matches, byId: byId, rows: rows, openId: null
@@ -2573,6 +2568,60 @@ function startLeague(mode) {
   var box = $("lgResult");
   if (box && box.scrollIntoView) box.scrollIntoView({ behavior: "smooth", block: "start" });
   showToast("📊 " + matches.length + "試合の総当たり結果を出したよ！");
+}
+
+/* 同点グループ内だけのミニリーグ成績（対戦相手を同点グループに限定して集計） */
+function groupLeagueStats(group, matches) {
+  var ids = {}, stats = {}, i;
+  for (i = 0; i < group.length; i++) {
+    ids[group[i].f.id] = 1;
+    stats[group[i].f.id] = { w: 0, l: 0, sw: 0, sl: 0, diff: 0 };
+  }
+  for (i = 0; i < matches.length; i++) {
+    var m = matches[i];
+    var a = stats[m.p1.id], b = stats[m.p2.id];
+    if (!a || !b) continue;
+    a.sw += m.s1; a.sl += m.s2;
+    b.sw += m.s2; b.sl += m.s1;
+    if (m.winnerSide === 1) { a.w++; b.l++; } else { b.w++; a.l++; }
+  }
+  for (var k in stats) {
+    if (!hasOwn(stats, k)) continue;
+    stats[k].diff = stats[k].sw - stats[k].sl;
+  }
+  return stats;
+}
+
+/* 順位付け：勝点 → 直接対決（同点2人＝対戦勝者／同点3人以上＝グループ内ミニリーグ）
+   → 全体の得失セット差 → 全体の獲得セット数 → 参加順 */
+function rankLeagueRows(rows, matches) {
+  var byPts = {}, ptsOrder = [], i, j;
+  for (i = 0; i < rows.length; i++) {
+    var key = "p" + rows[i].pts;
+    if (!byPts[key]) { byPts[key] = []; ptsOrder.push(key); }
+    byPts[key].push(rows[i]);
+  }
+  for (i = 0; i < ptsOrder.length; i++) {
+    var group = byPts[ptsOrder[i]];
+    if (group.length < 2) continue;
+    var gs = groupLeagueStats(group, matches);
+    for (j = 0; j < group.length; j++) {
+      var s = gs[group[j].f.id];
+      group[j].h2h = { w: s.w, diff: s.diff, sw: s.sw };
+    }
+  }
+  rows.sort(function (a, b) {
+    if (b.pts !== a.pts) return b.pts - a.pts;
+    if (a.h2h && b.h2h) {
+      if (b.h2h.w !== a.h2h.w) return b.h2h.w - a.h2h.w;
+      if (b.h2h.diff !== a.h2h.diff) return b.h2h.diff - a.h2h.diff;
+      if (b.h2h.sw !== a.h2h.sw) return b.h2h.sw - a.h2h.sw;
+    }
+    if (b.diff !== a.diff) return b.diff - a.diff;
+    if (b.sw !== a.sw) return b.sw - a.sw;
+    return a.idx - b.idx;
+  });
+  return rows;
 }
 
 function standingsHtml() {
@@ -2592,7 +2641,7 @@ function standingsHtml() {
       '<td><b>' + r.pts + '</b></td></tr>';
   }
   html += '</tbody></table></div>' +
-    '<div class="hint">勝ち点＝勝×3。同点は得失セット差 → 獲得セット数 → 参加順で順位を決めます。</div>';
+    '<div class="hint">勝ち点＝勝×3。同点は直接対決（2人＝対戦勝者／3人以上＝同点者どうしのミニリーグ）→ 得失セット差 → 獲得セット数 → 参加順で順位を決めます。</div>';
   return html;
 }
 
