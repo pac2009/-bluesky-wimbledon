@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>🎾 ブルスカ・ウィンブルドン</title>
-<meta name="description" content="Blueskyの投稿イラストから選手を作って、三すくみの3本勝負で戦うWebアプリ。合計7点・素数バランスで誰でも即エントリー。ハッシュタグ #ブルスカウィンブルドン">
+<meta name="description" content="Blueskyの投稿イラストから選手を作って、三すくみのセットマッチで戦うWebアプリ。あいこはセット内サドンデス・先に2セットで勝利。合計7点・素数バランスで誰でも即エントリー。ハッシュタグ #ブルスカウィンブルドン">
 <meta property="og:title" content="🎾 ブルスカ・ウィンブルドン">
-<meta property="og:description" content="Blueskyの投稿イラストから選手を作って、三すくみの3本勝負で戦うWebアプリ。">
+<meta property="og:description" content="Blueskyの投稿イラストから選手を作って、三すくみのセットマッチで戦うWebアプリ。あいこはセット内サドンデス・先に2セットで勝利。">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#114726">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%BE%3C/text%3E%3C/svg%3E">
@@ -415,6 +415,8 @@
   .vs-marks .set-mark { line-height: 1; }
   .vs-marks .set-mark.lose { opacity: 0.55; filter: grayscale(0.7); }
   .vs-marks .set-mark.draw { opacity: 0.9; }
+  .vs-marks .set-group { display: inline-flex; align-items: center; gap: 0; margin: 0 2px 0 0; }
+  .rule-bar .rule-note { display: block; flex: 1 1 100%; white-space: normal; text-align: center; }
   .vs-badge {
     font-weight: 900;
     font-size: 1.1rem;
@@ -458,14 +460,19 @@
     from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: translateY(0); }
   }
+  .log-round.set-won { border-color: var(--accent); background: var(--accent-bg); }
   .log-head {
     display: flex;
     justify-content: space-between;
+    gap: 8px;
     font-weight: 800;
     margin-bottom: 4px;
     font-size: 0.78rem;
     color: var(--ink-muted);
+    min-width: 0;
   }
+  .log-head > span { min-width: 0; overflow-wrap: anywhere; }
+  .log-head > span:last-child { text-align: right; }
   .log-moves {
     display: flex;
     align-items: center;
@@ -934,7 +941,7 @@
       <h1>🎾 ブルスカ・ウィンブルドン</h1>
       <span class="badge">合計7点・素数バランス</span>
     </div>
-    <p class="subtitle">Blueskyの投稿イラストを選手にして、三すくみ確率の3本勝負で勝ち上がろう</p>
+    <p class="subtitle">Blueskyの投稿イラストを選手にして、三すくみのセットマッチ（あいこはサドンデス）で勝ち上がろう</p>
   </div>
 </header>
 
@@ -945,7 +952,7 @@
       <span><span class="c-power">🔥 パワー</span> ＞ <span class="c-tech">🌀 テクニック</span></span>
       <span><span class="c-tech">🌀 テクニック</span> ＞ <span class="c-speed">⚡ スピード</span></span>
       <span><span class="c-speed">⚡ スピード</span> ＞ <span class="c-power">🔥 パワー</span></span>
-      <span>（3本勝負・同点サドンデス）</span>
+      <span class="rule-note">（1セット＝三すくみ1回／あいこはセット内サドンデスで決着／先に2セットで勝利・引き分けなし）</span>
     </div>
   </section>
 
@@ -1063,10 +1070,10 @@
     <div class="battle-controls">
       <button class="btn-primary" id="startMatchBtn">🎾 今日の公式戦（日替わり）</button>
       <button class="btn-accent" id="randomMatchBtn">🎲 ランダム対戦</button>
-      <button class="btn-ghost" id="stepMatchBtn">1セットずつ進める</button>
+      <button class="btn-ghost" id="stepMatchBtn">1球ずつ進める</button>
       <button class="btn-ghost" id="resetMatchBtn" style="display:none;">リセット</button>
     </div>
-    <div class="match-note" id="matchNote">📅 今日の公式戦は、日本時間の日付＋対戦カード＋セット番号から手を決めます。同じ日・同じカードなら、誰の画面でも同じ展開・同じ勝敗になります。</div>
+    <div class="match-note" id="matchNote">📅 今日の公式戦は、日本時間の日付＋対戦カード＋セット番号＋球番号から手を決めます。同じ日・同じカードなら、誰の画面でも同じ展開・同じ勝敗になります。1セット＝三すくみ1回で、あいこはサドンデス（決着まで1球ずつ）／先に2セット取った方が勝ち（2-0 か 2-1）。⚔️1on1・🏆トーナメント・📊リーグ戦すべて同じルールです。</div>
 
       <div class="log-list" id="battleLog"></div>
       <div id="winnerArea" style="display:none;"></div>
@@ -1088,7 +1095,7 @@
         <button type="button" class="btn-primary" id="trnOfficialBtn">📅 今日の公式トーナメント（JST 0時固定シード）</button>
         <button type="button" class="btn-accent" id="trnRandomBtn">🎲 ランダムトーナメント</button>
       </div>
-      <div class="hint">2人以上選んで開催。シードは自動配置（人数が合わない枠は不戦勝）。📅 公式は日本時間の日付＋組み合わせで結果が決まるので、同じ日・同じメンバーなら誰が押しても同じ優勝者になります。</div>
+      <div class="hint">2人以上選んで開催。シードは自動配置（人数が合わない枠は不戦勝）。📅 公式は日本時間の日付＋組み合わせで結果が決まるので、同じ日・同じメンバーなら誰が押しても同じ優勝者になります。試合は1on1と同じルール（1セット＝三すくみ1回・あいこはサドンデス・先に2セットで勝利）で、必ず2-0 か 2-1 で決まります。</div>
       <div id="trnResult"></div>
     </div>
 
@@ -1108,7 +1115,7 @@
         <button type="button" class="btn-primary" id="lgOfficialBtn">📅 今日の公式リーグ戦（JST 0時固定シード）</button>
         <button type="button" class="btn-accent" id="lgRandomBtn">🎲 ランダムリーグ戦</button>
       </div>
-      <div class="hint">2人以上で全組み合わせの総当たり（N×(N−1)÷2試合）。📅 公式は日本時間の日付＋組み合わせで結果が決まります。12人を超えると試合数が多くなるため、対戦カード一覧は開いたときだけ描画します。</div>
+      <div class="hint">2人以上で全組み合わせの総当たり（N×(N−1)÷2試合）。📅 公式は日本時間の日付＋組み合わせで結果が決まります。試合は1on1と同じルール（1セット＝三すくみ1回・あいこはサドンデス・先に2セットで勝利）で、必ず2-0 か 2-1 で決まります（引き分けなし）。12人を超えると試合数が多くなるため、対戦カード一覧は開いたときだけ描画します。</div>
       <div id="lgResult"></div>
     </div>
 
@@ -1195,14 +1202,18 @@ function judgeByStats(a, b) {
   return judgeRound(a, b);
 }
 
-/* 3本勝負：先に2勝、または3セット終了時にリードで勝利。同点なら延長サドンデス。 */
-function isMatchOver(round, s1, s2) {
-  if (round < 3) return (s1 === 2 || s2 === 2);
-  return s1 !== s2;
+/* 1セット＝三すくみ1回。その球があいこ（judgeRound が 0）なら、そのセットは
+   サドンデスで決着する（次の1球で勝った方がセット獲得、決着するまで続ける）。
+   マッチは最大3セット・先に2セット取った方の勝利（必ず 2-0 か 2-1、引き分けなし）。 */
+var SD_CAP = 30;  /* セット内サドンデスの安全弁（最大30球まで） */
+
+/* 先に2セット取ったら終了（s1/s2 は獲得セット数） */
+function isMatchOver(s1, s2) {
+  return s1 >= 2 || s2 >= 2;
 }
 
 /* ---------- 日替わり公式戦のシード ----------
-   日本時間の日付＋P1＋P2＋セット番号から決定的に手を決める。
+   日本時間の日付＋P1＋P2＋セット番号＋球番号から決定的に手を決める。
    同じ日・同じカードなら誰のブラウザでも同じ展開・同じ勝敗になる。 */
 
 /* 日本時間（Asia/Tokyo）の YYYY-MM-DD */
@@ -1240,9 +1251,60 @@ function rollFromSeed(seedStr) {
   return Math.floor(mulberry32(fnv1a(seedStr))() * 7);
 }
 
-/* 日付・カード・セット番号・手番（1=P1 / 2=P2）で決まる抽選値 */
-function officialRoll(seedBase, round, side) {
-  return rollFromSeed(seedBase + "#" + round + "#P" + side);
+/* セット番号＋球番号（0＝通常ラリー / 1以上＝サドンデス第N球）で決まる seed */
+function rallySeed(seedBase, setNo, ballNo) {
+  return seedBase + "#S" + setNo + "#D" + ballNo;
+}
+
+/* 日付・カード・セット番号・球番号・手番（1=P1 / 2=P2）で決まる抽選値（0〜6） */
+function officialRoll(seedBase, setNo, ballNo, side) {
+  return rollFromSeed(rallySeed(seedBase, setNo, ballNo) + "#P" + side);
+}
+
+/* 1球ぶんの手と判定（公式戦・大会はこの seed で決定的に回す） */
+function ballFromSeed(p1, p2, seedBase, setNo, ballNo) {
+  var m1 = rollMove(p1, officialRoll(seedBase, setNo, ballNo, 1));
+  var m2 = rollMove(p2, officialRoll(seedBase, setNo, ballNo, 2));
+  return { m1: m1, m2: m2, res: judgeRound(m1, m2) };
+}
+
+/* サドンデスが上限（SD_CAP球）まで続いたときの最終抽選（決定的） */
+function tiebreakSide(seedStr) {
+  return mulberry32(fnv1a(String(seedStr)))() < 0.5 ? 1 : 2;
+}
+
+/* 球の表示ラベル（通常ラリー / サドンデス第N球） */
+function ballLabel(setNo, ballNo) {
+  if (ballNo > 0) return "第" + setNo + "セット サドンデス 第" + ballNo + "球";
+  return "第" + setNo + "セット";
+}
+
+/* 1球ずつのログから、セットごとの結果（勝者・サドンデスだったか）を拾う */
+function setResults(logs) {
+  var out = [];
+  if (!logs) return out;
+  for (var i = 0; i < logs.length; i++) {
+    var l = logs[i];
+    var r = out.length ? out[out.length - 1] : null;
+    if (!r || r.setNo !== l.setNo) {
+      r = { setNo: l.setNo, winnerSide: 0, sudden: false, balls: 0, lottery: false };
+      out.push(r);
+    }
+    r.balls++;
+    if (l.ballNo > 0) r.sudden = true;
+    if (l.setEnded) { r.winnerSide = l.setWinnerSide; r.lottery = !!l.lottery; }
+  }
+  return out;
+}
+
+/* 1球の見出し右側（あいこ／セット獲得／抽選決着） */
+function ballBadge(l, p1, p2) {
+  var side = l.setEnded ? l.setWinnerSide : l.res;
+  var nm = side === 1 ? ((p1 && p1.name) || "") : (side === 2 ? ((p2 && p2.name) || "") : "");
+  if (l.res === 0) {
+    return l.setEnded ? "🏁 抽選でセット獲得：" + nm : "🔺 あいこ → サドンデスへ";
+  }
+  return (l.setEnded ? "🏁 セット獲得：" : "⭕️ 勝ち：") + nm;
 }
 
 /* =========================================================
@@ -1464,6 +1526,7 @@ function renderArenaHeader() {
 }
 
 /* ---------- 勝敗マーク（⭕️ 勝ち / ❌ 負け / 🔺 あいこ） ---------- */
+/* 1球単位のマーク（どの球がセットを決めたかはログの「🏁 セット獲得」で示す） */
 function markFor(res, side) {
   if (res === 0) return "🔺";
   return res === side ? "⭕️" : "❌";
@@ -1480,15 +1543,22 @@ function sideClass(res, side) {
   if (res === 0) return "is-draw";
   return res === side ? "is-winner" : "is-loser";
 }
+/* セット単位の星取（🔺＝そのセットはあいこ→サドンデス／⭕️＝獲得・❌＝喪失） */
 function setMarksHtml(side) {
   if (!match || !match.logs || !match.logs.length) return "";
-  return match.logs.map(function (l) {
-    return '<span class="set-mark ' + markClass(l.res, side) + '">' + markFor(l.res, side) + '</span>';
+  return setResults(match.logs).map(function (r) {
+    var h = '<span class="set-group">';
+    if (r.sudden) h += '<span class="set-mark draw">🔺</span>';
+    if (r.winnerSide) h += '<span class="set-mark ' + (r.winnerSide === side ? "win" : "lose") + '">' +
+      (r.winnerSide === side ? "⭕️" : "❌") + '</span>';
+    return h + '</span>';
   }).join("");
 }
 function setMarksText(side) {
   if (!match || !match.logs || !match.logs.length) return "まだなし";
-  return match.logs.map(function (l) { return markFor(l.res, side); }).join(" ");
+  return setResults(match.logs).map(function (r) {
+    return (r.sudden ? "🔺" : "") + (r.winnerSide ? (r.winnerSide === side ? "⭕️" : "❌") : "");
+  }).join(" ");
 }
 
 function renderAll() {
@@ -1999,7 +2069,7 @@ var MOVE_LABEL = {
 };
 
 function flavorText(winMove, winnerName) {
-  if (!winMove) return "読み合いが噛み合い、激しいラリーで引き分け！";
+  if (!winMove) return "読み合いが噛み合って、この球はあいこ！";
   if (winMove === "power") return winnerName + " の剛速球が相手コートを打ち抜いた！";
   if (winMove === "speed") return winnerName + " が電光石火のネットダッシュで決めた！";
   return winnerName + " の絶妙なドロップショットがライン際に落ちた！";
@@ -2029,7 +2099,8 @@ function initMatch(mode) {
   var m = mode === "random" ? "random" : "official";
   var dateKey = m === "official" ? jstDateKey() : null;
   match = {
-    p1: p1, p2: p2, s1: 0, s2: 0, round: 0, logs: [], finished: false,
+    p1: p1, p2: p2, s1: 0, s2: 0, setNo: 0, ballNo: 0, setWinnerSide: 0, sudden: false,
+    logs: [], finished: false,
     mode: m,
     dateKey: dateKey,
     seedBase: m === "official" ? officialSeedBase(dateKey, p1, p2) : null
@@ -2045,50 +2116,76 @@ function initMatch(mode) {
   renderArenaHeader();
 }
 
+/* 1球ぶん進める（セットの通常ラリー→あいこならサドンデス、セットが決まったら次のセットへ） */
 function playOneRound() {
   if (!match || match.finished) return;
-  match.round++;
-  var sudden = match.round > 3;
-  var m1, m2;
+  if (!match.setNo) { match.setNo = 1; match.ballNo = 0; match.setWinnerSide = 0; }
+  else if (match.setWinnerSide) { match.setNo++; match.ballNo = 0; match.setWinnerSide = 0; }
+
+  var ball;
   if (match.mode === "official") {
-    m1 = rollMove(match.p1, officialRoll(match.seedBase, match.round, 1));
-    m2 = rollMove(match.p2, officialRoll(match.seedBase, match.round, 2));
+    ball = ballFromSeed(match.p1, match.p2, match.seedBase, match.setNo, match.ballNo);
   } else {
-    m1 = rollMove(match.p1);
-    m2 = rollMove(match.p2);
+    var r1 = rollMove(match.p1), r2 = rollMove(match.p2);
+    ball = { m1: r1, m2: r2, res: judgeRound(r1, r2) };
   }
-  var res = judgeRound(m1, m2);
-  if (res === 1) match.s1++;
-  if (res === 2) match.s2++;
 
-  var winnerName = res === 1 ? match.p1.name : (res === 2 ? match.p2.name : null);
-  var winMove = res === 1 ? m1 : (res === 2 ? m2 : null);
-  var msg = flavorText(winMove, winnerName);
-  var roundLabel = sudden ? "延長サドンデス 第" + (match.round - 3) + "球" : "第" + match.round + "セット";
-  var resBadge = res === 0 ? "🔺 あいこ" : "⭕️ 勝ち：" + escapeHtml(winnerName);
+  var entry = {
+    setNo: match.setNo, ballNo: match.ballNo, m1: ball.m1, m2: ball.m2, res: ball.res,
+    setEnded: false, setWinnerSide: 0, lottery: false
+  };
 
-  match.logs.push({ round: match.round, s1: match.s1, s2: match.s2, m1: m1, m2: m2, res: res });
+  if (ball.res !== 0) {
+    entry.setEnded = true;
+    entry.setWinnerSide = ball.res;
+    match.setWinnerSide = ball.res;
+    if (ball.res === 1) match.s1++; else match.s2++;
+    if (match.ballNo > 0) match.sudden = true;
+  } else if (match.ballNo >= SD_CAP) {
+    /* 30球続いても決まらないときは最終抽選でセットを決める */
+    var side = match.mode === "official"
+      ? tiebreakSide(rallySeed(match.seedBase, match.setNo, match.ballNo) + "#TIE")
+      : (Math.random() < 0.5 ? 1 : 2);
+    entry.setEnded = true;
+    entry.setWinnerSide = side;
+    entry.lottery = true;
+    match.setWinnerSide = side;
+    match.sudden = true;
+    if (side === 1) match.s1++; else match.s2++;
+  } else {
+    match.ballNo++;  /* あいこ → 次の球はサドンデス */
+  }
+
+  match.logs.push(entry);
+
+  var decidedName = entry.setEnded ? (entry.setWinnerSide === 1 ? match.p1.name : match.p2.name) : null;
+  var winMove = ball.res === 1 ? ball.m1 : (ball.res === 2 ? ball.m2 : null);
+  var msg = entry.lottery
+    ? "30球続いても决まらなかったため、抽選でセットが決まった！"
+    : flavorText(winMove, decidedName);
+  var roundLabel = ballLabel(entry.setNo, entry.ballNo);
+  var resBadge = ballBadge(entry, match.p1, match.p2);
 
   var div = document.createElement("div");
-  div.className = "log-round";
+  div.className = "log-round" + (entry.setEnded ? " set-won" : "");
   div.innerHTML = '' +
-    '<div class="log-head"><span>' + escapeHtml(roundLabel) + '</span><span>' + resBadge + '</span></div>' +
+    '<div class="log-head"><span>' + escapeHtml(roundLabel) + '</span><span>' + escapeHtml(resBadge) + '</span></div>' +
     '<div class="log-moves">' +
-      '<span class="log-side left ' + sideClass(res, 1) + '">' +
-        '<span class="log-move">' + MOVE_LABEL[m1] + '</span>' +
-        '<span class="log-mark ' + markClass(res, 1) + '" aria-label="' + markLabel(res, 1) + '">' + markFor(res, 1) + '</span>' +
+      '<span class="log-side left ' + sideClass(ball.res, 1) + '">' +
+        '<span class="log-move">' + MOVE_LABEL[ball.m1] + '</span>' +
+        '<span class="log-mark ' + markClass(ball.res, 1) + '" aria-label="' + markLabel(ball.res, 1) + '">' + markFor(ball.res, 1) + '</span>' +
       '</span>' +
       '<span class="log-vs">vs</span>' +
-      '<span class="log-side right ' + sideClass(res, 2) + '">' +
-        '<span class="log-mark ' + markClass(res, 2) + '" aria-label="' + markLabel(res, 2) + '">' + markFor(res, 2) + '</span>' +
-        '<span class="log-move">' + MOVE_LABEL[m2] + '</span>' +
+      '<span class="log-side right ' + sideClass(ball.res, 2) + '">' +
+        '<span class="log-mark ' + markClass(ball.res, 2) + '" aria-label="' + markLabel(ball.res, 2) + '">' + markFor(ball.res, 2) + '</span>' +
+        '<span class="log-move">' + MOVE_LABEL[ball.m2] + '</span>' +
       '</span>' +
     '</div>' +
     '<div>' + escapeHtml(msg) + '</div>';
   $("battleLog").appendChild(div);
   renderArenaHeader();
 
-  if (isMatchOver(match.round, match.s1, match.s2)) finishMatch();
+  if (entry.setEnded && isMatchOver(match.s1, match.s2)) finishMatch();
 }
 
 function finishMatch() {
@@ -2101,11 +2198,14 @@ function finishMatch() {
   $("matchStatus").textContent = match.mode === "official" ? "📅 " + match.dateKey + " 公式戦 終了" : "🎲 ランダム対戦 終了";
 
   var champ = match.s1 > match.s2 ? match.p1 : match.p2;
-  var lastRound = match.round;
   var champSide = match.s1 > match.s2 ? 1 : 2;
   var marksP1 = setMarksText(1);
   var marksP2 = setMarksText(2);
   var modeLine = match.mode === "official" ? "📅 " + match.dateKey + " 公式戦" : "🎲 ランダム練習試合";
+  var suddenSets = setResults(match.logs).filter(function (r) { return r.sudden; });
+  var suddenNote = suddenSets.length
+    ? suddenSets.map(function (r) { return "第" + r.setNo + "セット"; }).join("・") + "がサドンデス"
+    : "";
 
   var shareText = [
     "🎾 ブルスカ・ウィンブルドン 結果",
@@ -2113,8 +2213,8 @@ function finishMatch() {
     match.p1.name + " (🔥" + match.p1.p + "/⚡" + match.p1.s + "/🌀" + match.p1.t + ") " + match.s1 + " - " + match.s2 + " " + match.p2.name + " (🔥" + match.p2.p + "/⚡" + match.p2.s + "/🌀" + match.p2.t + ")",
     match.p1.name + " " + marksP1,
     match.p2.name + " " + marksP2,
-    "⭕️=勝ち ❌=負け 🔺=あいこ",
-    "🏆 勝者：" + champ.name + (lastRound > 3 ? "（延長サドンデス決着）" : ""),
+    "⭕️=セット獲得 ❌=セット喪失 🔺=あいこ→サドンデス",
+    "🏆 勝者：" + champ.name + "（" + match.s1 + "-" + match.s2 + "）" + (suddenNote ? "／" + suddenNote : ""),
     "#ブルスカウィンブルドン",
     pageUrl()
   ].join("\n");
@@ -2125,6 +2225,7 @@ function finishMatch() {
     '<div class="winner-banner">' +
       '<div class="winner-mode">' + escapeHtml(modeLine) + '</div>' +
       '<div class="winner-title">🏆 勝者：' + escapeHtml(champ.name) + '！（' + match.s1 + " - " + match.s2 + '）</div>' +
+      (suddenNote ? '<div class="winner-mode">' + escapeHtml(suddenNote) + '</div>' : '') +
       '<div class="winner-sets">' +
         '<span class="ws-name">' + (champSide === 1 ? '👑 ' : '') + escapeHtml(match.p1.name) + '</span><span class="ws-marks">' + escapeHtml(marksP1) + '</span>' +
         '<span class="ws-name">' + (champSide === 2 ? '👑 ' : '') + escapeHtml(match.p2.name) + '</span><span class="ws-marks">' + escapeHtml(marksP2) + '</span>' +
@@ -2283,35 +2384,58 @@ function pairSeedBase(mode, dateKey, nonce, a, b) {
   return "random|" + nonce + "|" + fighterSeedKey(a) + "|" + fighterSeedKey(b);
 }
 
-/* 3本勝負を最後まで決定的に回す（同点は延長サドンデス） */
-function simulateMatch(p1, p2, seedBase) {
-  var s1 = 0, s2 = 0, round = 0, logs = [];
+/* 1セットを回す：通常ラリー1球 → あいこならサドンデス（決着まで／最大 SD_CAP 球） */
+function simulateSet(p1, p2, seedBase, setNo) {
+  var logs = [], ballNo = 0, sudden = false;
   while (true) {
-    round++;
-    var m1 = rollMove(p1, rollFromSeed(seedBase + "#" + round + "#P1"));
-    var m2 = rollMove(p2, rollFromSeed(seedBase + "#" + round + "#P2"));
-    var res = judgeRound(m1, m2);
-    if (res === 1) s1++;
-    else if (res === 2) s2++;
-    logs.push({ round: round, s1: s1, s2: s2, m1: m1, m2: m2, res: res });
-    if (isMatchOver(round, s1, s2)) break;
-    if (round >= 15) break; /* 安全弁 */
+    var b = ballFromSeed(p1, p2, seedBase, setNo, ballNo);
+    var entry = {
+      setNo: setNo, ballNo: ballNo, m1: b.m1, m2: b.m2, res: b.res,
+      setEnded: false, setWinnerSide: 0, lottery: false
+    };
+    logs.push(entry);
+    if (b.res !== 0) {
+      entry.setEnded = true;
+      entry.setWinnerSide = b.res;
+      return { winnerSide: b.res, logs: logs, sudden: sudden };
+    }
+    if (ballNo >= SD_CAP) {
+      /* 30球続いても決まらないときは最終抽選でセットを決める */
+      var side = tiebreakSide(rallySeed(seedBase, setNo, ballNo) + "#TIE");
+      entry.setEnded = true;
+      entry.setWinnerSide = side;
+      entry.lottery = true;
+      return { winnerSide: side, logs: logs, sudden: true };
+    }
+    ballNo++;
+    sudden = true;
+  }
+}
+
+/* 1試合（最大3セット・先に2セット）を最後まで決定的に回す（引き分けなし） */
+function simulateMatch(p1, p2, seedBase) {
+  var s1 = 0, s2 = 0, setNo = 0, logs = [], sudden = false;
+  while (!isMatchOver(s1, s2) && setNo < 3) {
+    setNo++;
+    var set = simulateSet(p1, p2, seedBase, setNo);
+    logs = logs.concat(set.logs);
+    if (set.winnerSide === 1) s1++; else s2++;
+    if (set.sudden) sudden = true;
   }
   return {
     p1: p1, p2: p2, s1: s1, s2: s2, logs: logs,
     winner: s1 > s2 ? p1 : p2,
     winnerSide: s1 > s2 ? 1 : 2,
-    sudden: logs.length > 3
+    sudden: sudden
   };
 }
 
-/* 1試合ぶんの3本勝負ログ（1on1のログと同じ見た目） */
-function logRoundHtml(l) {
-  var sudden = l.round > 3;
-  var roundLabel = sudden ? "延長サドンデス 第" + (l.round - 3) + "球" : "第" + l.round + "セット";
-  var resBadge = l.res === 0 ? "🔺 あいこ" : "";
-  return '<div class="log-round">' +
-    '<div class="log-head"><span>' + escapeHtml(roundLabel) + '</span><span>' + resBadge + '</span></div>' +
+/* 1試合ぶんのログ（1on1のログと同じ見た目。1球ずつ／セット獲得が分かる） */
+function logRoundHtml(l, p1, p2) {
+  var roundLabel = ballLabel(l.setNo, l.ballNo);
+  var resBadge = ballBadge(l, p1, p2);
+  return '<div class="log-round' + (l.setEnded ? " set-won" : "") + '">' +
+    '<div class="log-head"><span>' + escapeHtml(roundLabel) + '</span><span>' + escapeHtml(resBadge) + '</span></div>' +
     '<div class="log-moves">' +
       '<span class="log-side left ' + sideClass(l.res, 1) + '">' +
         '<span class="log-move">' + MOVE_LABEL[l.m1] + '</span>' +
@@ -2430,7 +2554,7 @@ function bracketMatchHtml(m) {
       '<span class="br-mark" aria-hidden="true">' + (bWin ? "⭕️" : "❌") + '</span>' +
       '<span class="br-name">' + escapeHtml(m.p2.name) + '</span>' +
       '<span class="br-score">' + m.s2 + '</span></div>';
-  if (m.sudden) html += '<div class="br-hint">延長サドンデス</div>';
+  if (m.sudden) html += '<div class="br-hint">セット内サドンデスあり</div>';
   html += '</button>';
   return html;
 }
@@ -2443,7 +2567,7 @@ function championHtml() {
   var fin = trn.final;
   if (fin && fin.p1 && fin.p2) {
     html += '<div class="champ-sub">決勝 ' + escapeHtml(fin.p1.name) + " " + fin.s1 + " - " + fin.s2 + " " +
-      escapeHtml(fin.p2.name) + (fin.sudden ? "（延長）" : "") + '</div>';
+      escapeHtml(fin.p2.name) + (fin.sudden ? "（サドンデスあり）" : "") + '</div>';
   }
   html += '</div>';
   return html;
@@ -2514,7 +2638,7 @@ function renderTrnDetail() {
     '<div class="match-detail">' +
       '<div class="detail-score">' + escapeHtml(m.p1.name) + ' <b>' + m.s1 + " - " + m.s2 + '</b> ' +
         escapeHtml(m.p2.name) + '（🏆 ' + escapeHtml(m.winner.name) + '）</div>' +
-      m.logs.map(logRoundHtml).join("") +
+      m.logs.map(function (l) { return logRoundHtml(l, m.p1, m.p2); }).join("") +
     '</div>';
   var cb = $("trnCloseBtn");
   if (cb) cb.addEventListener("click", function () {
@@ -2641,7 +2765,7 @@ function standingsHtml() {
       '<td><b>' + r.pts + '</b></td></tr>';
   }
   html += '</tbody></table></div>' +
-    '<div class="hint">勝ち点＝勝×3。同点は直接対決（2人＝対戦勝者／3人以上＝同点者どうしのミニリーグ）→ 得失セット差 → 獲得セット数 → 参加順で順位を決めます。</div>';
+    '<div class="hint">勝ち点＝勝×3。同点は直接対決（2人＝対戦勝者／3人以上＝同点者どうしのミニリーグ）→ 得失セット差 → 獲得セット数 → 参加順で順位を決めます。各試合は先に2セット（2-0 か 2-1・引き分けなし）、あいこはセット内サドンデス。セット差は獲得セット数−喪失セット数。</div>';
   return html;
 }
 
@@ -2722,7 +2846,7 @@ function renderLeague() {
   html += '<div class="sub-head" style="margin-top:10px;">順位表</div>';
   html += standingsHtml();
   html += '<div class="sub-head" style="margin-top:12px;">総当たり星取表</div>';
-  html += '<div class="hint" style="margin:0 0 4px;">縦の選手から見た ⭕️勝ち／❌負け。セルをタップで3本勝負の詳細。</div>';
+  html += '<div class="hint" style="margin:0 0 4px;">縦の選手から見た ⭕️勝ち／❌負け。セルをタップで1球ずつの詳細。</div>';
   html += matrixHtml();
   html += '<div class="detail-area" id="lgDetailArea"></div>';
   html += '<details class="matches" id="lgMatches"><summary>対戦カード一覧（' + total + '試合・タップで開く）</summary>' +
@@ -2747,7 +2871,7 @@ function renderLgDetail() {
     '<div class="match-detail">' +
       '<div class="detail-score">' + escapeHtml(m.p1.name) + ' <b>' + m.s1 + " - " + m.s2 + '</b> ' +
         escapeHtml(m.p2.name) + '（🏆 ' + escapeHtml(m.winner.name) + '）</div>' +
-      m.logs.map(logRoundHtml).join("") +
+      m.logs.map(function (l) { return logRoundHtml(l, m.p1, m.p2); }).join("") +
     '</div>';
 }
 
