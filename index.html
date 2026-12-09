@@ -3088,18 +3088,20 @@ function bindMatchesToggle() {
 var CARD_W = 1080;
 var CARD_MIN_H = 1350;
 var CARD_RATIO = 2;
+var cardDrawRatio = CARD_RATIO; /* いま描いている倍率（軽量版は1） */
 var CARD_FONT_JP = "-apple-system, BlinkMacSystemFont, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", \"Yu Gothic\", \"Noto Sans JP\", sans-serif";
 var CARD_HASH = "#ブルスカウィンブルドン";
 var CARD_SITE = "pac2009.github.io/-bluesky-wimbledon/";
 
 function cardNew(w, h) {
+  var ratio = cardDrawRatio || CARD_RATIO;
   var canvas = document.createElement("canvas");
-  canvas.width = Math.round(w * CARD_RATIO);
-  canvas.height = Math.round(h * CARD_RATIO);
+  canvas.width = Math.round(w * ratio);
+  canvas.height = Math.round(h * ratio);
   var ctx = canvas.getContext("2d");
   if (ctx) {
-    if (ctx.setTransform) ctx.setTransform(CARD_RATIO, 0, 0, CARD_RATIO, 0, 0);
-    else if (ctx.scale) ctx.scale(CARD_RATIO, CARD_RATIO);
+    if (ctx.setTransform) ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    else if (ctx.scale) ctx.scale(ratio, ratio);
     try { ctx.imageSmoothingQuality = "high"; } catch (e) {}
   }
   return { canvas: canvas, ctx: ctx, w: w, h: h };
@@ -3272,19 +3274,78 @@ function cardAvatarSrc(f) {
   return "";
 }
 
-/* クロスオリジンの画像は anonymous で読み、失敗したら null（＝頭文字の図形で描く） */
-function cardLoadImage(src) {
+/* cdn.bsky.app は access-control-allow-origin を返さないので、crossOrigin で直接読むと必ず失敗する。
+   PDS の getBlob は 302（ACAO:*）→ *.host.bsky.network（ACAO:*）なので、Blob で取って objectURL
+   経由で読めば Canvas を汚さずに描ける。取得済みは元URL→Image でキャッシュし、二度取りに行かない。 */
+var CARD_CDN_RE = /^https?:\/\/cdn\.bsky\.app\/img\/(?:avatar|feed_fullsize|feed_thumbnail)\/plain\/([^/?#]+)\/([^/?#]+)/i;
+var CARD_IMG_CACHE = (typeof Map === "function") ? new Map() : null;   /* 元URL → 読み込み済み Image */
+var CARD_IMG_PENDING = (typeof Map === "function") ? new Map() : null; /* 元URL → 取得中の Promise */
+
+/* Bluesky の CDN URL から getBlob の URL を組み立てる（CDN 以外は空文字） */
+function cardBlobEndpoint(src) {
+  var m = String(src || "").match(CARD_CDN_RE);
+  if (!m) return "";
+  var did = m[1], cid = m[2];
+  try { did = decodeURIComponent(did); cid = decodeURIComponent(cid); } catch (e) {}
+  cid = cid.replace(/@[a-z0-9]+$/i, ""); /* …/bafkrei…@jpeg の形は cid だけ残す */
+  return "https://bsky.social/xrpc/com.atproto.sync.getBlob?did=" + encodeURIComponent(did) + "&cid=" + encodeURIComponent(cid);
+}
+
+/* URL を Image に読む。失敗・タイムアウトは null（例外は投げない） */
+function cardImageFromUrl(src, crossOrigin) {
   return new Promise(function (resolve) {
     if (!src || typeof Image === "undefined") { resolve(null); return; }
     var done = false;
     var finish = function (img) { if (!done) { done = true; resolve(img); } };
     var img = new Image();
-    if (!/^data:/i.test(src)) img.crossOrigin = "anonymous";
-    img.onload = function () { finish(img); };
+    if (crossOrigin) img.crossOrigin = "anonymous";
+    img.onload = function () { finish(img.width && img.height ? img : null); };
     img.onerror = function () { finish(null); };
     try { img.src = src; } catch (e) { finish(null); }
-    setTimeout(function () { finish(null); }, 6000);
+    setTimeout(function () { finish(null); }, 8000);
   });
+}
+
+/* getBlob から Blob で取って objectURL で読み、読み込み済み Image をキャッシュする（Pages版のみ） */
+function cardLoadBlobImage(src, endpoint) {
+  if (CARD_IMG_CACHE && CARD_IMG_CACHE.has(src)) return Promise.resolve(CARD_IMG_CACHE.get(src));
+  if (CARD_IMG_PENDING && CARD_IMG_PENDING.has(src)) return CARD_IMG_PENDING.get(src);
+  var ctrl = (typeof AbortController === "function") ? new AbortController() : null;
+  var timer = setTimeout(function () { if (ctrl) { try { ctrl.abort(); } catch (e) {} } }, 10000);
+  var p = fetch(endpoint, ctrl ? { mode: "cors", signal: ctrl.signal } : { mode: "cors" })
+    .then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.blob();
+    })
+    .then(function (blob) {
+      var objUrl = "";
+      try { objUrl = URL.createObjectURL(blob); } catch (e) { objUrl = ""; }
+      if (!objUrl) throw new Error("objectURL");
+      return cardImageFromUrl(objUrl, false).then(function (img) {
+        try { URL.revokeObjectURL(objUrl); } catch (e) {}
+        if (!img) throw new Error("decode");
+        return img;
+      });
+    })
+    .catch(function () { return null; })
+    .then(function (img) {
+      clearTimeout(timer);
+      if (CARD_IMG_PENDING) CARD_IMG_PENDING.delete(src);
+      if (img && CARD_IMG_CACHE) CARD_IMG_CACHE.set(src, img);
+      return img;
+    });
+  if (CARD_IMG_PENDING) CARD_IMG_PENDING.set(src, p);
+  return p;
+}
+
+/* data URL はそのまま、Bluesky の CDN は getBlob 経由、それ以外は anonymous で読む。
+   読めなければ null（＝頭文字の図形で描く） */
+function cardLoadImage(src) {
+  if (!src || typeof Image === "undefined") return Promise.resolve(null);
+  if (/^data:/i.test(src)) return cardImageFromUrl(src, false);
+  var endpoint = cardBlobEndpoint(src);
+  if (endpoint) return cardLoadBlobImage(src, endpoint);
+  return cardImageFromUrl(src, true);
 }
 
 function cardAvatarColor(name) {
@@ -3415,14 +3476,42 @@ function cardToPng(canvas) {
   try { return canvas.toDataURL("image/png"); } catch (e) { return null; }
 }
 
-function cardRender(build) {
+function cardDataUrlToBlob(url) {
+  try {
+    var parts = String(url).split(",");
+    var bin = atob(parts[1]), arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: "image/png" });
+  } catch (e) { return null; }
+}
+
+/* Canvas → PNG Blob。巨大な data URL は iOS で保存が止まることがあるので Blob で渡す。
+   汚染などで作れないときは null（呼び出し側が画像なしで描き直す） */
+function cardToBlob(canvas) {
+  return new Promise(function (resolve) {
+    if (!canvas) { resolve(null); return; }
+    if (typeof canvas.toBlob === "function") {
+      var settled = false;
+      var finish = function (b) { if (!settled) { settled = true; resolve(b || null); } };
+      try { canvas.toBlob(finish, "image/png"); } catch (e) { finish(null); }
+      setTimeout(function () { finish(null); }, 15000);
+      return;
+    }
+    resolve(cardDataUrlToBlob(cardToPng(canvas)));
+  });
+}
+
+/* 2倍（既定）／1倍（軽量版）で描いて PNG Blob を返す。汚染で失敗したら画像なしで描き直す */
+function cardRender(build, ratio) {
+  cardDrawRatio = (ratio === 1) ? 1 : CARD_RATIO;
   var out = build(false);
-  var url = cardToPng(out.canvas);
-  if (!url) {
-    out = build(true);
-    url = cardToPng(out.canvas);
-  }
-  return { canvas: out.canvas, url: url, w: out.w, h: out.h };
+  return cardToBlob(out.canvas).then(function (blob) {
+    if (blob) return { canvas: out.canvas, blob: blob, w: out.w, h: out.h, ratio: cardDrawRatio };
+    var out2 = build(true);
+    return cardToBlob(out2.canvas).then(function (blob2) {
+      return { canvas: out2.canvas, blob: blob2, w: out2.w, h: out2.h, ratio: cardDrawRatio };
+    });
+  });
 }
 
 /* ---------- 1on1 のVSカード ---------- */
@@ -3532,14 +3621,16 @@ function openMatchCard() {
   }
   showToast("📷 結果カードを作ってるよ…");
   var p1 = match.p1, p2 = match.p2;
+  var dk = match.dateKey || jstDateKey();
+  var render = function (imgs) {
+    return function (ratio) {
+      return cardRender(function (noImages) { return buildMatchCard(noImages, imgs); }, ratio);
+    };
+  };
   Promise.all([cardLoadImage(cardAvatarSrc(p1)), cardLoadImage(cardAvatarSrc(p2))]).then(function (imgs) {
-    var res = cardRender(function (noImages) { return buildMatchCard(noImages, imgs); });
-    var dk = match.dateKey || jstDateKey();
-    showCardModal(res, "blueska-wimbledon-" + dk + "-1on1.png", "1on1の結果カード");
+    showCardModal("blueska-wimbledon-" + dk + "-1on1.png", "1on1の結果カード", render(imgs));
   }, function () {
-    var res = cardRender(function (noImages) { return buildMatchCard(noImages, null); });
-    var dk = match.dateKey || jstDateKey();
-    showCardModal(res, "blueska-wimbledon-" + dk + "-1on1.png", "1on1の結果カード");
+    showCardModal("blueska-wimbledon-" + dk + "-1on1.png", "1on1の結果カード", render(null));
   });
 }
 
@@ -3643,9 +3734,10 @@ function openLeagueCard() {
     return;
   }
   showToast("📷 順位表を作ってるよ…");
-  var res = cardRender(function () { return buildLeagueCard(); });
   var dk = lg.dateKey || jstDateKey();
-  showCardModal(res, "blueska-wimbledon-" + dk + "-league.png", "リーグ順位表");
+  showCardModal("blueska-wimbledon-" + dk + "-league.png", "リーグ順位表", function (ratio) {
+    return cardRender(function () { return buildLeagueCard(); }, ratio);
+  });
 }
 
 /* ---------- プレビューのモーダル ---------- */
@@ -3653,51 +3745,143 @@ function cardModalKey(ev) {
   if (ev && (ev.key === "Escape" || ev.key === "Esc")) closeCardModal();
 }
 
+var cardModalUrl = "";      /* プレビュー・保存・共有・「画像を開く」で使う Blob URL（閉じたら revoke） */
+var cardModalRes = null;    /* いま表示中のカード */
+var cardModalRender = null; /* 倍率を変えて作り直す関数 */
+
+function cardModalRelease() {
+  if (cardModalUrl) {
+    try { URL.revokeObjectURL(cardModalUrl); } catch (e) {}
+    cardModalUrl = "";
+  }
+}
+
 function closeCardModal() {
   var m = $("cardShotModal");
   if (m && m.parentNode) m.parentNode.removeChild(m);
   if (document.body && document.body.classList) document.body.classList.remove("modal-open");
   if (document.removeEventListener) document.removeEventListener("keydown", cardModalKey);
+  cardModalRelease();
+  cardModalRes = null;
+  cardModalRender = null;
 }
 
-function showCardModal(res, filename, caption) {
-  if (!res || !res.url) {
+function cardModalFile(filename) {
+  if (!cardModalRes || !cardModalRes.blob) return null;
+  try { return new File([cardModalRes.blob], filename || "blueska-wimbledon.png", { type: "image/png" }); } catch (e) { return null; }
+}
+
+/* 「共有して保存」は navigator.share で PNG ファイルを渡せる環境だけ出す */
+function cardCanShare(filename) {
+  var file = cardModalFile(filename);
+  if (!file || !navigator.share) return false;
+  try { return !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { return false; }
+}
+
+function cardShare(filename) {
+  var file = cardModalFile(filename);
+  if (!file || !navigator.share) { showToast("この環境では共有できないみたい。『画像を開く』から長押しで保存してね"); return; }
+  try {
+    var p = navigator.share({ files: [file], title: "ブルスカ・ウィンブルドン" });
+    if (p && p.catch) p.catch(function () {}); /* キャンセルは黙って戻す */
+  } catch (e) { showToast("共有できなかった…"); }
+}
+
+/* Blob URL を作ってプレビュー・保存・共有・「画像を開く」をまとめて差し替える */
+function cardModalApply(res, filename) {
+  if (!res || !res.blob) return false;
+  var url = "";
+  try { url = URL.createObjectURL(res.blob); } catch (e) { url = ""; }
+  if (!url) return false;
+  cardModalRelease();
+  cardModalUrl = url;
+  cardModalRes = res;
+  var img = $("cardShotImg");
+  if (img) img.src = url;
+  var save = $("cardShotSave");
+  if (save) { save.setAttribute("href", url); save.setAttribute("download", filename); }
+  var opener = $("cardShotOpen");
+  if (opener) opener.setAttribute("href", url);
+  var note = $("cardShotNote");
+  if (note) {
+    note.textContent = res.w + "×" + res.h + "px（" + (res.ratio === 1 ? "1倍描画・軽量版" : "2倍描画") + "・PNG）" +
+      "／保存できないときは『画像を開く』→長押しで保存、または『共有して保存』を使ってね";
+  }
+  var light = $("cardShotLight");
+  if (light) light.textContent = res.ratio === 1 ? "✨ 高画質（2倍）" : "🪶 軽量版（1080×1350）";
+  return true;
+}
+
+/* render(ratio) → Promise<{canvas, blob, w, h, ratio}> */
+function showCardModal(filename, caption, render) {
+  if (typeof render !== "function") {
     showToast("画像を作れなかった…ごめん");
     return;
   }
-  closeCardModal();
-  var title = caption || "結果カード画像";
-  var save = ALLOW_SHARE
-    ? '<a class="btn-primary btn-sm" id="cardShotSave" download="' + escapeHtml(filename) + '">⬇️ 画像を保存</a>'
-    : '';
-  var note = ALLOW_SHARE
-    ? '<div class="modal-note">' + res.w + "×" + res.h + "px（2倍描画・PNG）／下のボタンで保存できます</div>"
-    : '<div class="modal-note">画像を長押しで保存してね（' + res.w + "×" + res.h + "px・PNG）</div>";
+  render(CARD_RATIO).then(function (res) {
+    if (!res || !res.blob) { showToast("画像を作れなかった…ごめん"); return; }
+    closeCardModal();
+    cardModalRes = res;
+    cardModalRender = render;
+    var title = caption || "結果カード画像";
+    var share = cardCanShare(filename)
+      ? '<button type="button" class="btn-accent btn-sm" id="cardShotShare">📤 共有して保存</button>'
+      : '';
+    var openAttr = ALLOW_SHARE ? ' target="_blank" rel="noopener"' : '';
 
-  var wrap = document.createElement("div");
-  wrap.className = "modal-backdrop";
-  wrap.id = "cardShotModal";
-  wrap.innerHTML = '<div class="modal-card" role="dialog" aria-modal="true" aria-label="' + escapeHtml(title) + '">' +
-    '<div class="modal-head"><span>📷 ' + escapeHtml(title) + '</span>' +
-      '<button type="button" class="btn-ghost btn-sm" id="cardShotClose">✕ 閉じる</button></div>' +
-    '<img id="cardShotImg" alt="' + escapeHtml(title) + '">' +
-    note +
-    '<div class="modal-actions">' + save +
-      '<button type="button" class="btn-ghost btn-sm" id="cardShotClose2">閉じる</button></div>' +
-  '</div>';
-  document.body.appendChild(wrap);
-  if (document.body.classList) document.body.classList.add("modal-open");
+    var wrap = document.createElement("div");
+    wrap.className = "modal-backdrop";
+    wrap.id = "cardShotModal";
+    wrap.innerHTML = '<div class="modal-card" role="dialog" aria-modal="true" aria-label="' + escapeHtml(title) + '">' +
+      '<div class="modal-head"><span>📷 ' + escapeHtml(title) + '</span>' +
+        '<button type="button" class="btn-ghost btn-sm" id="cardShotClose">✕ 閉じる</button></div>' +
+      '<img id="cardShotImg" alt="' + escapeHtml(title) + '">' +
+      '<div class="modal-note" id="cardShotNote"></div>' +
+      '<div class="modal-actions">' +
+        '<a class="btn-primary btn-sm" id="cardShotSave" download="' + escapeHtml(filename) + '">⬇️ 画像を保存</a>' +
+      '</div>' +
+      '<div class="card-shot-row">' +
+        '<button type="button" class="btn-ghost btn-sm" id="cardShotLight">🪶 軽量版（1080×1350）</button>' + share +
+        '<a class="btn-ghost btn-sm" id="cardShotOpen" href="#"' + openAttr + '>🖼️ 画像を開く</a>' +
+        '<button type="button" class="btn-ghost btn-sm" id="cardShotClose2">閉じる</button>' +
+      '</div>' +
+    '</div>';
+    document.body.appendChild(wrap);
+    if (document.body.classList) document.body.classList.add("modal-open");
 
-  var img = $("cardShotImg");
-  if (img) img.src = res.url;
-  var a = $("cardShotSave");
-  if (a) a.setAttribute("href", res.url);
+    if (!cardModalApply(res, filename)) {
+      closeCardModal();
+      showToast("画像を作れなかった…ごめん");
+      return;
+    }
 
-  wrap.addEventListener("click", function (ev) { if (ev.target === wrap) closeCardModal(); });
-  var b1 = $("cardShotClose"), b2 = $("cardShotClose2");
-  if (b1) b1.addEventListener("click", closeCardModal);
-  if (b2) b2.addEventListener("click", closeCardModal);
-  if (document.addEventListener) document.addEventListener("keydown", cardModalKey);
+    wrap.addEventListener("click", function (ev) { if (ev.target === wrap) closeCardModal(); });
+    var b1 = $("cardShotClose"), b2 = $("cardShotClose2");
+    if (b1) b1.addEventListener("click", closeCardModal);
+    if (b2) b2.addEventListener("click", closeCardModal);
+    var sh = $("cardShotShare");
+    if (sh) sh.addEventListener("click", function () { cardShare(filename); });
+    var lt = $("cardShotLight");
+    if (lt) lt.addEventListener("click", function () {
+      if (!cardModalRender) return;
+      var next = (cardModalRes && cardModalRes.ratio === 1) ? CARD_RATIO : 1;
+      lt.disabled = true;
+      cardModalRender(next).then(function (res2) {
+        lt.disabled = false;
+        if (!res2 || !res2.blob || !cardModalApply(res2, filename)) {
+          showToast("作り直せなかった…ごめん");
+          return;
+        }
+        showToast(next === 1 ? "🪶 軽量版を作ったよ" : "✨ 高画質で作り直したよ");
+      }, function () {
+        lt.disabled = false;
+        showToast("作り直せなかった…ごめん");
+      });
+    });
+    if (document.addEventListener) document.addEventListener("keydown", cardModalKey);
+  }, function () {
+    showToast("画像を作れなかった…ごめん");
+  });
 }
 
 /* ========================= モード切替 ========================= */
