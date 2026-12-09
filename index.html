@@ -3100,6 +3100,7 @@ function cardNew(w, h) {
   if (ctx) {
     if (ctx.setTransform) ctx.setTransform(CARD_RATIO, 0, 0, CARD_RATIO, 0, 0);
     else if (ctx.scale) ctx.scale(CARD_RATIO, CARD_RATIO);
+    try { ctx.imageSmoothingQuality = "high"; } catch (e) {}
   }
   return { canvas: canvas, ctx: ctx, w: w, h: h };
 }
@@ -3442,9 +3443,18 @@ function buildMatchCard(noImages, imgs) {
   cardDrawAvatar(ctx, p2, noImages ? null : (imgs && imgs[1]), rx, top, size);
   var cxL = lx + size / 2, cxR = rx + size / 2;
 
-  /* 名前（2行まで・自動縮小）。両サイドとも下端を揃える */
-  var name1 = cardFitLines(ctx, p1.name, size + 56, 46, 24, "900", 2);
-  var name2 = cardFitLines(ctx, p2.name, size + 56, 46, 24, "900", 2);
+  /* 名前：まず両サイド共通のサイズで1行に収める。無理なら2行に折り返す */
+  var nameMaxW = size + 56, nameSize = 0, name1, name2, ns;
+  for (ns = 46; ns >= 26; ns -= 2) {
+    if (cardWidth(ctx, p1.name, "900", ns) <= nameMaxW && cardWidth(ctx, p2.name, "900", ns) <= nameMaxW) { nameSize = ns; break; }
+  }
+  if (nameSize) {
+    name1 = { lines: [String(p1.name)], size: nameSize };
+    name2 = { lines: [String(p2.name)], size: nameSize };
+  } else {
+    name1 = cardFitLines(ctx, p1.name, nameMaxW, 40, 24, "900", 2);
+    name2 = cardFitLines(ctx, p2.name, nameMaxW, 40, 24, "900", 2);
+  }
   cardDrawLines(ctx, name1.lines, cxL, 608 - (name1.lines.length - 1) * name1.size * 1.14, name1.size, "900", "#ffffff");
   cardDrawLines(ctx, name2.lines, cxR, 608 - (name2.lines.length - 1) * name2.size * 1.14, name2.size, "900", "#ffffff");
 
@@ -3536,12 +3546,13 @@ function openMatchCard() {
 /* ---------- 📊 リーグ戦の順位表カード ---------- */
 function buildLeagueCard() {
   var rows = lg.rows, n = rows.length, w = CARD_W;
-  var tableTop = 328, footH = 176;
-  var rowH = 76, minRowH = 46;
-  var avail = CARD_MIN_H - tableTop - footH;
-  if (n * rowH > avail) rowH = Math.max(minRowH, Math.floor(avail / Math.max(1, n)));
+  var headBottom = 300, footH = 176, legendH = 62;
+  var minAvail = CARD_MIN_H - headBottom - footH;
+  /* 人数が少ないときは行を高くしてカードを埋め、多いときは縮めて収める */
+  var rowH = Math.min(150, Math.max(46, Math.floor(minAvail / Math.max(1, n))));
   var tableH = n * rowH;
-  var h = Math.max(CARD_MIN_H, tableTop + tableH + footH);
+  var h = Math.max(CARD_MIN_H, headBottom + tableH + legendH + footH);
+  var tableTop = headBottom + Math.max(0, Math.floor((h - footH - headBottom - tableH - legendH) / 2));
 
   var c = cardNew(w, h), ctx = c.ctx;
   var out = { canvas: c.canvas, ctx: ctx, w: w, h: h };
@@ -3571,7 +3582,7 @@ function buildLeagueCard() {
   ctx.textAlign = "left";
   ctx.fillText("名前", colName, headY);
 
-  var rowFont = Math.max(18, Math.min(36, Math.round(rowH * 0.47)));
+  var rowFont = Math.max(18, Math.min(40, Math.round(rowH * 0.42)));
   for (var i = 0; i < n; i++) {
     var r = rows[i];
     var y = tableTop + i * rowH;
