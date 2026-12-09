@@ -2765,8 +2765,11 @@ function renderTournament() {
   if (ALLOW_SHARE && postText !== shareText) {
     html += '<div class="hint" style="text-align:center;">Bluesky投稿ボタンは300文字に収めるため「優勝・準優勝・ベスト4＋…ほかN人」の短縮版（コピーは全文）</div>';
   }
+  html += '<div class="card-shot-row"><button type="button" class="btn-accent btn-sm" id="trnCardBtn">📷 トーナメント表画像を作る</button></div>';
   box.innerHTML = html;
   bindShare("trnShare", shareText, postText);
+  var trnCardBtn = $("trnCardBtn");
+  if (trnCardBtn) trnCardBtn.addEventListener("click", openTournamentCard);
   renderTrnDetail();
 }
 
@@ -3737,6 +3740,282 @@ function openLeagueCard() {
   var dk = lg.dateKey || jstDateKey();
   showCardModal("blueska-wimbledon-" + dk + "-league.png", "リーグ順位表", function (ratio) {
     return cardRender(function () { return buildLeagueCard(); }, ratio);
+  });
+}
+
+/* ---------- 🏆 トーナメント表（ブラケット）カード ---------- */
+
+/* 名前を「…」で切らずに最大2行へ収める（入らなければ最小サイズで2行に分割） */
+function cardBracketText(ctx, text, maxW, size, minSize, weight) {
+  var src = String(text == null ? "" : text);
+  var s = size, lines = cardWrap(ctx, src, maxW, s, weight, 0);
+  while (s > minSize && lines.length > 2) {
+    s -= 2;
+    lines = cardWrap(ctx, src, maxW, s, weight, 0);
+  }
+  if (lines.length > 2) {
+    var chars = Array.from(src), mid = Math.ceil(chars.length / 2), cut = mid, d;
+    for (d = 0; d < mid; d++) {
+      if (chars[mid - d] === " " || chars[mid - d] === "　") { cut = mid - d; break; }
+      if (chars[mid + d] === " " || chars[mid + d] === "　") { cut = mid + d; break; }
+    }
+    lines = [
+      chars.slice(0, cut).join("").replace(/[\s　]+$/, ""),
+      chars.slice(cut).join("").replace(/^[\s　]+/, "")
+    ];
+    if (!lines[1]) lines = [src];
+  }
+  return { lines: lines, size: s };
+}
+
+/* 試合箱の1行ぶんの名前（折り返しは最大2行・縮小のみで、省略記号は使わない） */
+function cardBracketDrawName(ctx, name, x, cy, maxW, rowH, weight, color) {
+  var fit = cardBracketText(ctx, name, maxW, Math.max(12, Math.round(rowH * 0.46)), 11, weight);
+  cardFont(ctx, weight, fit.size);
+  ctx.fillStyle = color;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  var lh = fit.size * 1.08;
+  var y0 = cy - (fit.lines.length - 1) * lh / 2;
+  for (var i = 0; i < fit.lines.length; i++) ctx.fillText(fit.lines[i], x, y0 + i * lh + 1);
+  return fit;
+}
+
+/* 不戦勝の箱：名前＋「不戦勝」バッジ（次ラウンドへ自動で進む） */
+function cardBracketByeBox(ctx, m, x, y, bw, bh) {
+  var badge = "不戦勝";
+  var bs = Math.max(11, Math.round(bh * 0.28));
+  cardFont(ctx, "900", bs);
+  var bwid = Math.min(bw * 0.42, ctx.measureText(badge).width + 16);
+  var bhei = Math.min(bh - 4, bs + 12);
+  var bx = x + bw - bwid - 2, by = y + (bh - bhei) / 2;
+  ctx.save();
+  cardRoundRect(ctx, bx, by, bwid, bhei, bhei / 2);
+  ctx.fillStyle = "#e8c86a";
+  ctx.fill();
+  ctx.restore();
+  cardFont(ctx, "900", bs);
+  ctx.fillStyle = "#17301f";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(badge, bx + bwid / 2, by + bhei / 2 + 1);
+
+  cardBracketDrawName(ctx, m.winner ? m.winner.name : "（空き）", x + 9, y + bh / 2,
+    bw - 18 - bwid - 10, bh, "900", "#ffffff");
+}
+
+/* ブラケットの試合箱（上段＝P1／下段＝P2。勝者は金枠＋太字、敗者は淡色） */
+function cardBracketMatchBox(ctx, m, x, y, bw, bh) {
+  var pad = 4;
+  ctx.save();
+  cardRoundRect(ctx, x, y, bw, bh, 10);
+  ctx.fillStyle = "rgba(0,0,0,0.26)";
+  ctx.fill();
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = m.bye ? "rgba(232,200,106,0.72)" : "rgba(255,255,255,0.18)";
+  ctx.stroke();
+  ctx.restore();
+
+  if (m.bye) {
+    cardBracketByeBox(ctx, m, x + pad, y + pad, bw - pad * 2, bh - pad * 2);
+    return;
+  }
+
+  var rh = (bh - pad * 2) / 2;
+  var rows = [
+    { f: m.p1, sc: m.s1, win: m.winnerSide === 1 },
+    { f: m.p2, sc: m.s2, win: m.winnerSide === 2 }
+  ];
+  for (var i = 0; i < 2; i++) {
+    var r = rows[i], ry = y + pad + i * rh;
+    ctx.save();
+    cardRoundRect(ctx, x + pad, ry + 1, bw - pad * 2, rh - 2, 7);
+    if (r.win) {
+      ctx.fillStyle = "rgba(212,175,55,0.22)";
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = "#e8c86a";
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "rgba(255,255,255,0.03)";
+      ctx.fill();
+    }
+    ctx.restore();
+
+    var scoreSize = Math.max(12, Math.round(rh * 0.44));
+    var scoreText = (r.sc == null ? "" : String(r.sc));
+    cardFont(ctx, "900", scoreSize);
+    var sw = ctx.measureText(scoreText).width;
+    cardBracketDrawName(ctx, r.f ? r.f.name : "（空き）", x + pad + 9, ry + rh / 2,
+      bw - pad * 2 - 18 - sw - 8, rh, r.win ? "900" : "700",
+      r.win ? "#ffffff" : "rgba(255,255,255,0.52)");
+
+    cardFont(ctx, "900", scoreSize);
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = r.win ? "#ffd75e" : "rgba(255,255,255,0.42)";
+    ctx.fillText(scoreText, x + bw - pad - 9, ry + rh / 2 + 1);
+  }
+}
+
+/* 試合間の接続線（よくあるブラケットの形）。不戦勝から伸びる線は金色 */
+function cardBracketConnector(ctx, x1, y1, y2, mx, x2, yp, hot) {
+  var color = hot ? "rgba(232,200,106,0.88)" : "rgba(255,255,255,0.38)";
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(mx, y1);
+  ctx.moveTo(x1, y2);
+  ctx.lineTo(mx, y2);
+  ctx.moveTo(mx, y1);
+  ctx.lineTo(mx, y2);
+  ctx.moveTo(mx, yp);
+  ctx.lineTo(x2, yp);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2 - 9, yp - 6);
+  ctx.lineTo(x2 - 1, yp);
+  ctx.lineTo(x2 - 9, yp + 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/* 🏆 トーナメント表カード：ラウンドを横に並べ、優勝者を最後に大きく出す */
+function buildTournamentCard() {
+  var rounds = trn.rounds, R = rounds.length, n0 = rounds[0].length;
+  var w = R >= 5 ? 1360 : CARD_W;
+  var gapX = 26;
+  var colW = Math.min(560, (w - 96 - gapX * (R - 1)) / R);
+  var x0 = (w - (colW * R + gapX * (R - 1))) / 2;
+
+  var boxH = n0 <= 2 ? 134 : n0 <= 4 ? 110 : n0 <= 8 ? 88 : 66;
+  var minGap = Math.max(8, Math.round(boxH * 0.14));
+
+  var bodyTop = 300, footH = 156;
+  var champW = Math.min(w - 120, 900);
+  var probe = cardNew(10, 10);
+  var cf = cardBracketText(probe.ctx, trn.champion.name, champW - 80, 72, 34, "900");
+  var clh = cf.size * 1.1;
+  var champH = 126 + cf.lines.length * clh;
+
+  var targetBH = CARD_MIN_H - bodyTop - 40 - 30 - champH - 40 - footH;
+  var gapY = minGap;
+  if (n0 > 1 && targetBH > n0 * boxH) {
+    gapY = Math.min(Math.round(boxH * 0.9), Math.floor((targetBH - n0 * boxH) / (n0 - 1)));
+    gapY = Math.max(minGap, gapY);
+  }
+  var BH = n0 * boxH + (n0 - 1) * gapY;
+  var need = bodyTop + 40 + BH + 30 + champH + 40 + footH;
+  var h = Math.max(CARD_MIN_H, Math.ceil(need));
+  var shift = Math.round((h - need) / 2);
+  var top = bodyTop + shift;
+  var boxTop = top + 40;
+
+  var c = cardNew(w, h), ctx = c.ctx;
+  var out = { canvas: c.canvas, ctx: ctx, w: w, h: h };
+  if (!ctx) return out;
+
+  cardPaintCourt(ctx, w, h);
+  cardHeader(ctx, w, "🎾 ブルスカ・ウィンブルドン",
+    trn.mode === "official" ? "📅 公式トーナメント " + trn.dateKey : "🎲 ランダムトーナメント");
+
+  cardFont(ctx, "800", 30);
+  ctx.fillStyle = "rgba(255,255,255,0.86)";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("参加" + trn.players.length + "人・勝ち抜き" + trn.matchCount + "試合", w / 2, 250);
+
+  /* 箱の中心：1回戦は等間隔、次のラウンドはペアの真ん中 */
+  var centers = [], ri, mi, first = [];
+  for (mi = 0; mi < n0; mi++) first.push(boxTop + mi * (boxH + gapY) + boxH / 2);
+  centers.push(first);
+  for (ri = 1; ri < R; ri++) {
+    var prev = centers[ri - 1], cur = [];
+    for (mi = 0; mi < rounds[ri].length; mi++) cur.push((prev[mi * 2] + prev[mi * 2 + 1]) / 2);
+    centers.push(cur);
+  }
+
+  /* 接続線を先に引く（箱の後ろに回す） */
+  for (ri = 1; ri < R; ri++) {
+    var px = x0 + (ri - 1) * (colW + gapX) + colW;
+    var nx = x0 + ri * (colW + gapX);
+    var mx = (px + nx) / 2;
+    for (mi = 0; mi < rounds[ri].length; mi++) {
+      var a = rounds[ri - 1][mi * 2], b = rounds[ri - 1][mi * 2 + 1];
+      cardBracketConnector(ctx, px, centers[ri - 1][mi * 2], centers[ri - 1][mi * 2 + 1],
+        mx, nx, centers[ri][mi], !!(a.bye || b.bye));
+    }
+  }
+
+  /* ラウンド名と試合箱 */
+  for (ri = 0; ri < R; ri++) {
+    var x = x0 + ri * (colW + gapX);
+    cardFont(ctx, "900", R >= 5 ? 24 : 26);
+    ctx.fillStyle = "rgba(247,230,168,0.92)";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(roundNameOf(ri, R), x + colW / 2, top + 26);
+    for (mi = 0; mi < rounds[ri].length; mi++) {
+      cardBracketMatchBox(ctx, rounds[ri][mi], x, centers[ri][mi] - boxH / 2, colW, boxH);
+    }
+  }
+
+  /* 🏆 優勝・🥈 準優勝の帯 */
+  var ct = boxTop + BH + 30;
+  var champX = (w - champW) / 2;
+  ctx.save();
+  var cg = ctx.createLinearGradient(champX, ct, champX, ct + champH);
+  cg.addColorStop(0, "#f9edb8");
+  cg.addColorStop(0.55, "#eed583");
+  cg.addColorStop(1, "#d8b545");
+  ctx.fillStyle = cg;
+  cardRoundRect(ctx, champX, ct, champW, champH, 24);
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "rgba(255,255,255,0.62)";
+  ctx.stroke();
+  ctx.restore();
+
+  var labelY = ct + 24 + 30;
+  cardFont(ctx, "900", 30);
+  ctx.fillStyle = "rgba(58,44,8,0.84)";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("🏆 優勝", w / 2, labelY);
+
+  var nameTop = labelY + 18;
+  cardFont(ctx, "900", cf.size);
+  ctx.fillStyle = "#17301f";
+  var base = nameTop + cf.size * 0.84;
+  for (var i = 0; i < cf.lines.length; i++) ctx.fillText(cf.lines[i], w / 2, base + i * clh);
+  var nameBottom = nameTop + cf.lines.length * clh;
+  if (trn.runnerUp) {
+    var ru = "🥈 準優勝：" + trn.runnerUp.name;
+    var rs = cardFitSize(ctx, ru, champW - 80, 30, 16, "800");
+    cardFont(ctx, "800", rs);
+    ctx.fillStyle = "rgba(42,30,4,0.88)";
+    ctx.fillText(ru, w / 2, nameBottom + 30);
+  }
+
+  cardFooter(ctx, w, h, 36, 22);
+  return out;
+}
+
+function openTournamentCard() {
+  if (!trn || !trn.champion) {
+    showToast("トーナメントが終わってから作れるよ");
+    return;
+  }
+  showToast("📷 トーナメント表を作ってるよ…");
+  var dk = trn.dateKey || jstDateKey();
+  showCardModal("blueska-wimbledon-" + dk + "-bracket.png", "トーナメント表", function (ratio) {
+    return cardRender(function () { return buildTournamentCard(); }, ratio);
   });
 }
 
