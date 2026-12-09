@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>🎾 ブルスカ・ウインブルドン</title>
-<meta name="description" content="Blueskyの投稿イラストから選手を作って、三すくみの3本勝負で戦うWebアプリ。合計7点・素数バランスで誰でも即エントリー。ハッシュタグ #ブルスカウインブルドン">
-<meta property="og:title" content="🎾 ブルスカ・ウインブルドン">
+<title>🎾 ブルスカ・ウィンブルドン</title>
+<meta name="description" content="Blueskyの投稿イラストから選手を作って、三すくみの3本勝負で戦うWebアプリ。合計7点・素数バランスで誰でも即エントリー。ハッシュタグ #ブルスカウィンブルドン">
+<meta property="og:title" content="🎾 ブルスカ・ウィンブルドン">
 <meta property="og:description" content="Blueskyの投稿イラストから選手を作って、三すくみの3本勝負で戦うWebアプリ。">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#114726">
@@ -566,7 +566,7 @@
 <header class="header">
   <div class="header-inner">
     <div class="title-row">
-      <h1>🎾 ブルスカ・ウインブルドン</h1>
+      <h1>🎾 ブルスカ・ウィンブルドン</h1>
       <span class="badge">合計7点・素数バランス</span>
     </div>
     <p class="subtitle">Blueskyの投稿イラストを選手にして、三すくみ確率の3本勝負で勝ち上がろう</p>
@@ -631,7 +631,7 @@
       <span class="pill pill-npc">最新25件</span>
     </h2>
     <div class="input-row">
-      <input type="text" id="tagInput" value="#ブルスカウインブルドン" placeholder="#ブルスカウインブルドン" autocomplete="off" spellcheck="false">
+      <input type="text" id="tagInput" value="#ブルスカウィンブルドン" placeholder="#ブルスカウィンブルドン" autocomplete="off" spellcheck="false">
       <button class="btn-primary" id="searchBtn">検索</button>
     </div>
     <div class="hint">先頭の # は自動で補います（全角の＃・♯でもOK）。画像付きの投稿を優先して並べます。</div>
@@ -1374,7 +1374,7 @@ $("searchBtn").addEventListener("click", function () {
     var posts = (data && data.posts) || [];
     if (!posts.length) {
       statusEl.innerHTML = "#" + escapeHtml(tag) + " の投稿が見つからなかったよ。" +
-        '<br>タグを変えて試してみて（例：#ブルスカウインブルドン / #テニス）。' +
+        '<br>タグを変えて試してみて（例：#ブルスカウィンブルドン / #テニス）。' +
         '<br><a href="' + bskySearchUrl(tag) + '" target="_blank" rel="noopener">Blueskyで「#' + escapeHtml(tag) + '」を検索する</a>';
       return;
     }
@@ -1667,14 +1667,14 @@ function finishMatch() {
   var modeLine = match.mode === "official" ? "📅 " + match.dateKey + " 公式戦" : "🎲 ランダム練習試合";
 
   var shareText = [
-    "🎾 ブルスカ・ウインブルドン 結果",
+    "🎾 ブルスカ・ウィンブルドン 結果",
     modeLine + (match.mode === "official" ? "（同じ日・同じカードなら同じ勝負）" : ""),
     match.p1.name + " (🔥" + match.p1.p + "/⚡" + match.p1.s + "/🌀" + match.p1.t + ") " + match.s1 + " - " + match.s2 + " " + match.p2.name + " (🔥" + match.p2.p + "/⚡" + match.p2.s + "/🌀" + match.p2.t + ")",
     match.p1.name + " " + marksP1,
     match.p2.name + " " + marksP2,
     "⭕️=勝ち ❌=負け 🔺=あいこ",
     "🏆 勝者：" + champ.name + (lastRound > 3 ? "（延長サドンデス決着）" : ""),
-    "#ブルスカウインブルドン",
+    "#ブルスカウィンブルドン",
     pageUrl()
   ].join("\n");
 
