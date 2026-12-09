@@ -3549,7 +3549,7 @@ function buildLeagueCard() {
   var headBottom = 300, footH = 176, legendH = 62;
   var minAvail = CARD_MIN_H - headBottom - footH;
   /* 人数が少ないときは行を高くしてカードを埋め、多いときは縮めて収める */
-  var rowH = Math.min(150, Math.max(46, Math.floor(minAvail / Math.max(1, n))));
+  var rowH = Math.min(180, Math.max(46, Math.floor(minAvail / Math.max(1, n))));
   var tableH = n * rowH;
   var h = Math.max(CARD_MIN_H, headBottom + tableH + legendH + footH);
   var tableTop = headBottom + Math.max(0, Math.floor((h - footH - headBottom - tableH - legendH) / 2));
