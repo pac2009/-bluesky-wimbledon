@@ -4471,12 +4471,13 @@ function buildArcadeCard(noImages, imgs) {
   var list = a.defeated, n = list.length;
   var cols = n > 14 ? 2 : 1;
   var perCol = Math.max(1, Math.ceil(n / cols));
-  var headBottom = 540, footH = 176, legendH = 64;
+  var headBottom = 600, footH = 176, legendH = 64;
   var avail = CARD_MIN_H - headBottom - legendH - footH;
   var rowH = Math.min(190, Math.max(34, Math.floor(avail / perCol)));
   var tableH = perCol * rowH;
   var h = Math.max(CARD_MIN_H, headBottom + tableH + legendH + footH);
-  var tableTop = headBottom + Math.max(0, Math.floor((h - footH - legendH - headBottom - tableH) / 2));
+  /* 表が短いときは少しだけ下げる（最大60px）。上は「倒した相手」見出しと到達ラウンド行が重ならない位置 */
+  var tableTop = headBottom + Math.min(60, Math.max(0, Math.floor((h - footH - legendH - headBottom - tableH) / 2)));
 
   var c = cardNew(w, h), ctx = c.ctx;
   var out = { canvas: c.canvas, ctx: ctx, w: w, h: h };
