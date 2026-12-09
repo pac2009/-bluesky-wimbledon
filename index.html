@@ -952,7 +952,7 @@
       <span><span class="c-power">🔥 パワー</span> ＞ <span class="c-tech">🌀 テクニック</span></span>
       <span><span class="c-tech">🌀 テクニック</span> ＞ <span class="c-speed">⚡ スピード</span></span>
       <span><span class="c-speed">⚡ スピード</span> ＞ <span class="c-power">🔥 パワー</span></span>
-      <span class="rule-note">（1セット＝三すくみ1回／あいこはセット内サドンデスで決着／先に2セットで勝利・引き分けなし）</span>
+      <span class="rule-note">（1セット＝三すくみ1回／あいこはサドンデス／先に2セットで勝利）</span>
     </div>
   </section>
 
@@ -2224,7 +2224,7 @@ function finishMatch() {
   wEl.innerHTML = '' +
     '<div class="winner-banner">' +
       '<div class="winner-mode">' + escapeHtml(modeLine) + '</div>' +
-      '<div class="winner-title">🏆 勝者：' + escapeHtml(champ.name) + '！（' + match.s1 + " - " + match.s2 + '）</div>' +
+      '<div class="winner-title">🏆 勝者：' + escapeHtml(champ.name) + '（' + match.s1 + " - " + match.s2 + '）</div>' +
       (suddenNote ? '<div class="winner-mode">' + escapeHtml(suddenNote) + '</div>' : '') +
       '<div class="winner-sets">' +
         '<span class="ws-name">' + (champSide === 1 ? '👑 ' : '') + escapeHtml(match.p1.name) + '</span><span class="ws-marks">' + escapeHtml(marksP1) + '</span>' +
