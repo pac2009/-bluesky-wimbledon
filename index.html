@@ -572,8 +572,8 @@
   .arena-box { min-width: 0; }
   .mode-tabs {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
     margin: 2px 0 12px;
     background: var(--surface);
     border: 1px solid var(--border);
@@ -607,6 +607,72 @@
   }
   .mode-panel { min-width: 0; }
   .mode-panel[hidden] { display: none !important; }
+
+  /* 4タブ（⚔️1on1 / 🏆トーナメント / 📊リーグ / 🔥勝ち抜き）を320px幅でも1行に収める */
+  @media (max-width: 360px) {
+    .mode-tab { padding: 6px 1px; }
+    .mode-tab .mt-ico { font-size: 0.98rem; }
+    .mode-tab .mt-label { font-size: 0.6rem; letter-spacing: -0.02em; }
+  }
+
+  /* ---------- 🔥 勝ち抜き戦 ---------- */
+  .arc-kind-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin: 4px 0 2px;
+    min-width: 0;
+  }
+  .arc-kind {
+    padding: 9px 6px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--ink-muted);
+    font-size: 0.76rem;
+    font-weight: 800;
+    line-height: 1.25;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .arc-kind.on {
+    background: var(--court);
+    border-color: var(--court-dark);
+    color: #fff;
+  }
+  .arc-hero {
+    margin-top: 12px;
+    padding: 12px 10px;
+    border-radius: 14px;
+    text-align: center;
+    background: linear-gradient(135deg, var(--court-dark), var(--court));
+    border: 2px solid var(--accent);
+    color: #fff;
+  }
+  .arc-wins { font-size: 1.45rem; font-weight: 900; line-height: 1.2; }
+  .arc-wins b { font-size: 2.05rem; color: #ffd75e; margin: 0 2px; }
+  .arc-next { margin-top: 4px; font-size: 0.82rem; font-weight: 800; opacity: 0.94; overflow-wrap: anywhere; }
+  .arc-list { display: grid; gap: 4px; min-width: 0; }
+  .arc-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 9px;
+    border-radius: 9px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    font-size: 0.8rem;
+    font-weight: 800;
+    min-width: 0;
+  }
+  .arc-row .ar-no { flex: 0 0 1.7em; text-align: right; color: var(--ink-muted); font-size: 0.72rem; }
+  .arc-row .ar-name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .arc-row .ar-score { flex: 0 0 auto; color: var(--court); font-weight: 900; }
+  @media (prefers-color-scheme: dark) {
+    .arc-row .ar-score { color: var(--accent); }
+  }
+
 
   .count-badge {
     font-size: 0.66rem;
@@ -1113,8 +1179,9 @@
 
     <div class="mode-tabs" role="tablist" aria-label="試合モード">
       <button type="button" class="mode-tab active" data-mode="duel" role="tab" aria-selected="true"><span class="mt-ico">⚔️</span><span class="mt-label">1on1対戦</span></button>
-      <button type="button" class="mode-tab" data-mode="tournament" role="tab" aria-selected="false"><span class="mt-ico">🏆</span><span class="mt-label">トーナメント戦</span></button>
+      <button type="button" class="mode-tab" data-mode="tournament" role="tab" aria-selected="false"><span class="mt-ico">🏆</span><span class="mt-label">トーナメント</span></button>
       <button type="button" class="mode-tab" data-mode="league" role="tab" aria-selected="false"><span class="mt-ico">📊</span><span class="mt-label">リーグ戦</span></button>
+      <button type="button" class="mode-tab" data-mode="arcade" role="tab" aria-selected="false"><span class="mt-ico">🔥</span><span class="mt-label">勝ち抜き</span></button>
     </div>
 
     <div class="mode-panel" id="panel-duel">
@@ -1192,6 +1259,36 @@
       </div>
       <div class="hint">2人以上で全組み合わせの総当たり（N×(N−1)÷2試合）。📅 公式は日本時間の日付＋組み合わせで結果が決まります。試合は1on1と同じルール（1セット＝三すくみ1回・あいこはサドンデス・先に2セットで勝利）で、必ず2-0 か 2-1 で決まります（引き分けなし）。12人を超えると試合数が多くなるため、対戦カード一覧は開いたときだけ描画します。</div>
       <div id="lgResult"></div>
+    </div>
+
+    <div class="mode-panel" id="panel-arcade" hidden>
+      <div class="picker-head">
+        <span>🔥 勝ち抜き戦：挑戦者（自分）</span>
+        <span class="count-badge" id="arcChalName">未選択</span>
+      </div>
+      <div class="picker-grid" id="arcChalPicker"></div>
+      <div class="picker-head" style="margin-top:12px;">
+        <span>🔥 相手（順番に戦う／エンドレスで回す相手）</span>
+        <span class="count-badge" id="arcOppCount">0人</span>
+      </div>
+      <div class="picker-actions">
+        <button type="button" class="btn-ghost btn-sm" data-pickact="arc:all">全選択</button>
+        <button type="button" class="btn-ghost btn-sm" data-pickact="arc:none">全解除</button>
+        <button type="button" class="btn-ghost btn-sm" data-pickact="arc:npc">NPCを全部</button>
+        <button type="button" class="btn-ghost btn-sm" data-pickact="arc:npcOff">NPCを外す</button>
+      </div>
+      <div class="picker-grid" id="arcPicker"></div>
+      <div class="sub-head" style="margin-top:12px;">相手の並び</div>
+      <div class="arc-kind-row" role="radiogroup" aria-label="相手の並び">
+        <button type="button" class="arc-kind on" data-arckind="order" aria-pressed="true">🧾 選んだメンバーを順番に</button>
+        <button type="button" class="arc-kind" data-arckind="endless" aria-pressed="false">♾ エンドレス</button>
+      </div>
+      <div class="seed-row">
+        <button type="button" class="btn-primary" id="arcOfficialBtn">📅 今日の公式勝ち抜き（JST 0時固定シード）</button>
+        <button type="button" class="btn-accent" id="arcRandomBtn">🎲 ランダム勝ち抜き</button>
+      </div>
+      <div class="hint">挑戦者を1人、相手を1人以上選んで開始。🧾 順番に＝選んだ相手と順に1戦ずつ（勝てば次へ・負けたら終了）／♾ エンドレス＝倒すたびに次の相手へ進み、全員を一周したら新しい順番でまた回る（負けるまで・最大100連勝）。1戦は1on1と同じルール（1セット＝三すくみ1回・あいこはサドンデス・先に2セットで勝利）。📅 公式は日本時間の日付＋挑戦者＋相手＋試合番号で並びも手も決まるので、同じ日・同じメンバーなら誰が押しても同じ結果になります。</div>
+      <div id="arcResult"></div>
     </div>
 
     <div class="toast" id="toastMsg"></div>
@@ -2385,40 +2482,57 @@ function defaultPickSet() {
 function countPick(map) { var n = 0; for (var k in map) { if (hasOwn(map, k)) n++; } return n; }
 function pickerList(map) { return allFightersList().filter(function (f) { return !!map[f.id]; }); }
 
+function pickMapOf(kind) {
+  if (kind === "trn") return trnSel;
+  if (kind === "lg") return lgSel;
+  return arcOppSel;
+}
+
+function pickElIdOf(kind) {
+  if (kind === "trn") return "trnPicker";
+  if (kind === "lg") return "lgPicker";
+  return "arcPicker";
+}
+
 function renderPicker(kind) {
-  var map = kind === "trn" ? trnSel : lgSel;
-  var el = $(kind === "trn" ? "trnPicker" : "lgPicker");
+  var map = pickMapOf(kind);
+  var el = $(pickElIdOf(kind));
   if (!el) return;
   var list = allFightersList();
   var alive = {}, i, k;
   for (i = 0; i < list.length; i++) alive[list[i].id] = true;
   for (k in map) { if (hasOwn(map, k) && !alive[k]) delete map[k]; }
+  /* 🔥 勝ち抜き戦：挑戦者（自分）は相手の一覧から外す */
+  var skipId = (kind === "arc" && arcChalId) ? arcChalId : "";
 
   var html = "";
   for (i = 0; i < list.length; i++) {
     var f = list[i];
+    if (skipId && f.id === skipId) continue;
     var on = !!map[f.id];
     html += '<button type="button" class="pick-chip' + (on ? " on" : "") + '" data-pick="' + kind + '" data-id="' +
       escapeHtml(f.id) + '" aria-pressed="' + (on ? "true" : "false") + '" title="🔥' + f.p + ' / ⚡' + f.s + ' / 🌀' + f.t + '">' +
       '<span class="pc-check">✓</span><span class="pc-name">' + escapeHtml(f.name) + '</span></button>';
   }
   el.innerHTML = html;
-  var cnt = $(kind === "trn" ? "trnCount" : "lgCount");
-  if (cnt) cnt.textContent = countPick(map) + "人";
+  var cnt = $(kind === "trn" ? "trnCount" : (kind === "lg" ? "lgCount" : "arcOppCount"));
+  if (cnt) cnt.textContent = (kind === "arc" ? arcOppCount() : countPick(map)) + "人";
 }
 
 function togglePick(kind, id) {
-  var map = kind === "trn" ? trnSel : lgSel;
+  var map = pickMapOf(kind);
+  if (kind === "arc" && id === arcChalId) return;
   if (map[id]) delete map[id]; else map[id] = true;
   renderPicker(kind);
 }
 
 function pickAction(kind, what) {
-  var map = kind === "trn" ? trnSel : lgSel;
+  var map = pickMapOf(kind);
   var list = allFightersList(), i, k;
-  if (what === "all") { for (i = 0; i < list.length; i++) map[list[i].id] = true; }
+  var sel = function (f) { return !(kind === "arc" && f.id === arcChalId); };
+  if (what === "all") { for (i = 0; i < list.length; i++) { if (sel(list[i])) map[list[i].id] = true; } }
   else if (what === "none") { for (k in map) { if (hasOwn(map, k)) delete map[k]; } }
-  else if (what === "npc") { for (i = 0; i < NPC_FIGHTERS.length; i++) map[NPC_FIGHTERS[i].id] = true; }
+  else if (what === "npc") { for (i = 0; i < NPC_FIGHTERS.length; i++) { if (sel(NPC_FIGHTERS[i])) map[NPC_FIGHTERS[i].id] = true; } }
   else if (what === "npcOff") { for (i = 0; i < NPC_FIGHTERS.length; i++) delete map[NPC_FIGHTERS[i].id]; }
   renderPicker(kind);
 }
@@ -3081,6 +3195,336 @@ function bindMatchesToggle() {
     list.innerHTML = html;
     list.setAttribute("data-rendered", "1");
   });
+}
+
+/* ========================= 🔥 勝ち抜き戦（アーケード／エンドレス） ========================= */
+/* 挑戦者1人を決め、相手を順番に（またはエンドレスで）戦う。負けたら終了のアーケード式。
+   試合は1on1と同じ新ルール（1セット＝三すくみ1回・あいこはサドンデス・先に2セットで勝利）。
+   📅 公式は「日付＋挑戦者キー＋相手キー＋試合番号」で相手の並びも全試合の手も決まる。 */
+var ARC_MAX_WINS = 100;   /* エンドレスの安全弁（最大100連勝で打ち切り） */
+var arc = null;           /* 🔥 勝ち抜き戦の状態 */
+var arcChalId = null;     /* 挑戦者（自分）の選手ID */
+var arcOppSel = {};       /* 相手のメンバー */
+var arcKind = "order";    /* order＝選んだメンバーを順番に／endless＝エンドレス */
+
+/* ランダム勝ち抜き用の使い捨て nonce（実行ごとに変える） */
+function arcRandomNonce() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+/* 相手の並び：公式＝日付＋挑戦者＋相手キー（＋周回）で決まる／ランダム＝nonce で撹拌。
+   同じ日・同じメンバー・同じ挑戦者なら、誰の端末でも同じ順番になる。 */
+function arcOrderPool(pool, mode, dateKey, nonce, challenger, cycle) {
+  var arr = pool.slice();
+  var seed = mode === "official"
+    ? "arcade-order|" + dateKey + "|" + fighterSeedKey(challenger) + "|C" + cycle
+    : "arcade-order|" + nonce + "|C" + cycle;
+  var keys = {};
+  var i;
+  for (i = 0; i < arr.length; i++) keys[arr[i].id] = fnv1a(seed + "|" + fighterSeedKey(arr[i]));
+  arr.sort(function (a, b) {
+    var ka = keys[a.id], kb = keys[b.id];
+    if (ka !== kb) return ka - kb;
+    var sa = fighterSeedKey(a), sb = fighterSeedKey(b);
+    return sa < sb ? -1 : (sa > sb ? 1 : 0);
+  });
+  return arr;
+}
+
+/* 試合番号 no（1始まり）の相手。エンドレスは全員を一周したら次の周を新しい順番で回す。 */
+function arcOpponentAt(no) {
+  if (!arc || !arc.pool.length || no < 1) return null;
+  if (arc.kind === "order") return no <= arc.queue.length ? arc.queue[no - 1] : null;
+  var n = arc.pool.length;
+  var cycle = Math.floor((no - 1) / n);
+  if (!arc.cycles[cycle]) {
+    arc.cycles[cycle] = arcOrderPool(arc.pool, arc.mode, arc.dateKey, arc.nonce, arc.challenger, cycle + 1);
+  }
+  return arc.cycles[cycle][(no - 1) % n];
+}
+
+/* 1試合ぶんの固定シード：日付＋挑戦者キー＋相手キー＋試合番号 */
+function arcSeedBase(challenger, opp, no) {
+  if (arc.mode === "official") {
+    return "arcade|official|" + arc.dateKey + "|" + fighterSeedKey(challenger) + "|" +
+      fighterSeedKey(opp) + "|M" + no;
+  }
+  return "arcade|random|" + arc.nonce + "|" + fighterSeedKey(challenger) + "|" +
+    fighterSeedKey(opp) + "|M" + no;
+}
+
+function arcChallengerFighter() { return findFighter(arcChalId); }
+
+/* 相手プール（選んだメンバーから挑戦者本人を除く） */
+function arcPoolFighters() {
+  return pickerList(arcOppSel).filter(function (f) { return !arcChalId || f.id !== arcChalId; });
+}
+
+function arcOppCount() {
+  var n = 0;
+  for (var k in arcOppSel) {
+    if (hasOwn(arcOppSel, k) && k !== arcChalId) n++;
+  }
+  return n;
+}
+
+function startArcade(mode) {
+  var me = arcChallengerFighter();
+  if (!me) { showToast("挑戦者を1人選んでね"); return; }
+  var pool = arcPoolFighters();
+  if (!pool.length) { showToast("相手を1人以上選んでね"); return; }
+  var m = mode === "official" ? "official" : "random";
+  var dateKey = m === "official" ? jstDateKey() : null;
+  var nonce = m === "official" ? "official" : arcRandomNonce();
+  var base = arcOrderPool(pool, m, dateKey, nonce, me, 1);
+  var kind = arcKind === "endless" ? "endless" : "order";
+  arc = {
+    mode: m, kind: kind, dateKey: dateKey, nonce: nonce,
+    challenger: me, pool: base, queue: kind === "order" ? base : [],
+    cycles: {}, no: 0, wins: 0, reached: 0,
+    defeated: [], last: null,
+    finished: false, cleared: false, capped: false, lostTo: null
+  };
+  if (kind === "endless") arc.cycles[0] = base;
+  renderArcade();
+  var box = $("arcResult");
+  if (box && box.scrollIntoView) box.scrollIntoView({ behavior: "smooth", block: "start" });
+  showToast("🔥 勝ち抜き開始！ 最初の相手は「" + base[0].name + "」");
+}
+
+/* 1戦進める（描画はしない）。進めたら true。 */
+function arcStep() {
+  if (!arc || arc.finished) return false;
+  var no = arc.no + 1;
+  var opp = arcOpponentAt(no);
+  if (!opp) { arc.finished = true; arc.cleared = true; return false; }
+  var sim = simulateMatch(arc.challenger, opp, arcSeedBase(arc.challenger, opp, no));
+  var rec = {
+    no: no, opp: opp, s1: sim.s1, s2: sim.s2,
+    winner: sim.winner, winnerSide: sim.winnerSide, sudden: sim.sudden, logs: sim.logs
+  };
+  arc.no = no;
+  arc.reached = no;
+  arc.last = rec;
+  if (sim.winnerSide === 1) {
+    arc.wins++;
+    arc.defeated.push(rec);
+    if (arc.kind === "order" && arc.wins >= arc.queue.length) { arc.cleared = true; arc.finished = true; }
+    if (arc.kind === "endless" && arc.wins >= ARC_MAX_WINS) { arc.capped = true; arc.finished = true; }
+  } else {
+    arc.lostTo = opp;
+    arc.finished = true;
+  }
+  return true;
+}
+
+function arcModeLine() {
+  if (!arc) return "";
+  return arc.mode === "official" ? "📅 " + arc.dateKey + " 公式勝ち抜き" : "🎲 ランダム勝ち抜き";
+}
+
+function arcKindLine() {
+  return (arc && arc.kind === "endless") ? "♾ エンドレス" : "🧾 順番に";
+}
+
+function arcNextOpponent() {
+  if (!arc || arc.finished) return null;
+  return arcOpponentAt(arc.no + 1);
+}
+
+/* 敗退・全員撃破・打ち切りの一行 */
+function arcStatusLine() {
+  if (!arc) return "";
+  if (arc.cleared) return "🎉 全員撃破！（" + arc.reached + "戦全勝）";
+  if (arc.capped) return "♾ " + ARC_MAX_WINS + "連勝で打ち切り（安全弁）";
+  if (arc.lostTo) return "第" + arc.reached + "戦で " + arc.lostTo.name + " に " + arc.last.s1 + "-" + arc.last.s2 + " で敗退";
+  return "到達ラウンド：第" + arc.reached + "戦";
+}
+
+function playArcadeOne() {
+  if (!arc || arc.finished) return;
+  var before = arc.wins;
+  arcStep();
+  renderArcade();
+  if (!arc) return;
+  if (arc.finished) showToast("🏆 " + arc.wins + "連勝！");
+  else if (arc.wins > before) showToast("⭕️ 勝ち！ 現在 " + arc.wins + "連勝（次の相手：" + (arcNextOpponent() ? arcNextOpponent().name : "—") + "）");
+}
+
+function playArcadeAll() {
+  if (!arc || arc.finished) return;
+  var guard = 0;
+  while (!arc.finished && guard < ARC_MAX_WINS + 5) {
+    guard++;
+    if (!arcStep()) break;
+  }
+  renderArcade();
+  showToast("🏆 " + arc.wins + "連勝！");
+}
+
+/* ---------- 結果テキスト（コピーは全文／Bluesky投稿は300文字に収めた短縮版） ---------- */
+function arcadeShareText() {
+  if (!arc) return "";
+  var lines = [];
+  lines.push("🔥 ブルスカ・ウィンブルドン 勝ち抜き戦 結果");
+  lines.push(arcModeLine() + "（" + arcKindLine() + "）");
+  lines.push("挑戦者：" + arc.challenger.name);
+  lines.push("🏆 " + arc.wins + "連勝！");
+  lines.push(arcStatusLine());
+  lines.push("到達ラウンド：第" + arc.reached + "戦");
+  if (arc.defeated.length) {
+    lines.push("倒した相手（" + arc.defeated.length + "人）：");
+    for (var i = 0; i < arc.defeated.length; i++) {
+      var r = arc.defeated[i];
+      lines.push((i + 1) + ". " + r.opp.name + " " + r.s1 + "-" + r.s2);
+    }
+  } else {
+    lines.push("倒した相手：なし");
+  }
+  lines.push("#ブルスカウィンブルドン");
+  if (ALLOW_SHARE && typeof pageUrl === "function") lines.push(pageUrl());
+  return lines.join("\n");
+}
+
+function arcadePostText() {
+  var full = arcadeShareText();
+  if (!full || full.length <= 300) return full;
+  var lines = [];
+  lines.push("🔥 ブルスカ・ウィンブルドン 勝ち抜き戦 結果");
+  lines.push(arcModeLine());
+  lines.push("挑戦者：" + arc.challenger.name);
+  lines.push("🏆 " + arc.wins + "連勝！" + (arc.cleared ? "（全員撃破）" : ""));
+  var n = Math.min(8, arc.defeated.length);
+  for (var i = 0; i < n; i++) {
+    lines.push((i + 1) + ". " + arc.defeated[i].opp.name + " " + arc.defeated[i].s1 + "-" + arc.defeated[i].s2);
+  }
+  if (arc.defeated.length > n) lines.push("…ほか" + (arc.defeated.length - n) + "人");
+  lines.push("#ブルスカウィンブルドン");
+  if (ALLOW_SHARE && typeof pageUrl === "function") lines.push(pageUrl());
+  var t = lines.join("\n");
+  if (t.length > 300) t = t.slice(0, 299) + "…";
+  return t;
+}
+
+/* ---------- 画面 ---------- */
+function renderArcade() {
+  var box = $("arcResult");
+  if (!box) return;
+  if (!arc) { box.innerHTML = ""; return; }
+
+  var nextOpp = arcNextOpponent();
+  var html = "";
+  html += '<div class="trn-summary"><span>' + escapeHtml(arcModeLine()) + '</span><span>' +
+    escapeHtml(arcKindLine()) + "・挑戦者 " + escapeHtml(arc.challenger.name) + '</span></div>';
+  if (arc.mode === "official") {
+    html += '<div class="hint" style="text-align:center;">同じ日・同じ挑戦者・同じメンバーなら、誰が押しても同じ相手の並び・同じ勝敗（JST 0:00で切り替え）</div>';
+  }
+
+  html += '<div class="arc-hero">' +
+    '<div class="arc-wins">🔥 <b>' + arc.wins + '</b>連勝</div>' +
+    '<div class="arc-next">' + (arc.finished
+      ? escapeHtml(arcStatusLine())
+      : "次の相手：" + escapeHtml(nextOpp ? nextOpp.name : "—") + "（第" + (arc.no + 1) + "戦）") +
+    '</div></div>';
+
+  html += '<div class="sub-head" style="margin-top:12px;">倒した相手（' + arc.defeated.length + '人）</div>';
+  if (!arc.defeated.length) {
+    html += '<div class="hint">まだ1人も倒していないよ。つぎの1戦から！</div>';
+  } else {
+    html += '<div class="arc-list">';
+    for (var i = 0; i < arc.defeated.length; i++) {
+      var r = arc.defeated[i];
+      html += '<div class="arc-row"><span class="ar-no">' + (i + 1) + '</span>' +
+        '<span class="ar-name">' + escapeHtml(r.opp.name) + '</span>' +
+        '<span class="ar-score">' + r.s1 + "-" + r.s2 + '</span></div>';
+    }
+    html += '</div>';
+  }
+
+  if (arc.last) {
+    var lm = arc.last;
+    html += '<div class="sub-head" style="margin-top:12px;">直前の試合：' + escapeHtml(arc.challenger.name) +
+      ' <b>' + lm.s1 + "-" + lm.s2 + '</b> ' + escapeHtml(lm.opp.name) + '</div>';
+    html += '<div class="match-detail">' +
+      lm.logs.map(function (l) { return logRoundHtml(l, arc.challenger, lm.opp); }).join("") + '</div>';
+  }
+
+  var shareText = "", postText = "";
+  if (arc.finished) {
+    html += '<div class="champ-box">' +
+      '<div class="champ-title">🏆 ' + arc.wins + '連勝！</div>' +
+      '<div class="champ-sub">' + escapeHtml(arcModeLine() + "（" + arcKindLine() + "）") + '</div>' +
+      '<div class="champ-sub">挑戦者：' + escapeHtml(arc.challenger.name) + '</div>' +
+      '<div class="champ-sub">' + escapeHtml(arcStatusLine()) + '</div>' +
+      '<div class="champ-sub">到達ラウンド：第' + arc.reached + '戦</div>' +
+      '</div>';
+    html += '<div class="sub-head" style="margin-top:12px;">結果テキスト（倒した相手全員）</div>';
+    shareText = arcadeShareText();
+    postText = arcadePostText();
+    html += shareBlockHtml(shareText, "arcShare", "結果をコピー");
+    if (ALLOW_SHARE && postText !== shareText) {
+      html += '<div class="hint" style="text-align:center;">Bluesky投稿ボタンは300文字に収めるため「8人＋…ほかN人」の短縮版（コピーは全文）</div>';
+    }
+    html += '<div class="card-shot-row"><button type="button" class="btn-accent btn-sm" id="arcCardBtn">📷 勝ち抜きカード画像を作る</button></div>';
+  }
+
+  html += '<div class="seed-row" style="margin-top:12px;">';
+  if (!arc.finished) {
+    html += '<button type="button" class="btn-primary" id="arcNextBtn">▶ 次の相手と戦う</button>' +
+      '<button type="button" class="btn-accent" id="arcAllBtn">⏩ 最後まで一気に</button>';
+  } else {
+    html += '<button type="button" class="btn-primary" id="arcAgainBtn">🔁 もう一度勝ち抜く</button>';
+  }
+  html += '</div>';
+
+  box.innerHTML = html;
+  if (arc.finished) bindShare("arcShare", shareText, postText);
+  var nb = $("arcNextBtn");
+  if (nb) nb.addEventListener("click", playArcadeOne);
+  var ab = $("arcAllBtn");
+  if (ab) ab.addEventListener("click", playArcadeAll);
+  var ag = $("arcAgainBtn");
+  if (ag) ag.addEventListener("click", function () { if (arc) startArcade(arc.mode); });
+  var cb = $("arcCardBtn");
+  if (cb) cb.addEventListener("click", openArcadeCard);
+}
+
+/* ---------- 挑戦者（1人だけ選ぶ）と並びの切替 ---------- */
+function renderArcChalPicker() {
+  var el = $("arcChalPicker");
+  if (!el) return;
+  if (arcChalId && !findFighter(arcChalId)) arcChalId = null;
+  var list = allFightersList();
+  var html = "";
+  for (var i = 0; i < list.length; i++) {
+    var f = list[i], on = f.id === arcChalId;
+    html += '<button type="button" class="pick-chip' + (on ? " on" : "") + '" data-arcchal="' +
+      escapeHtml(f.id) + '" aria-pressed="' + (on ? "true" : "false") + '" title="🔥' + f.p + ' / ⚡' + f.s +
+      ' / 🌀' + f.t + '"><span class="pc-check">✓</span><span class="pc-name">' +
+      escapeHtml(f.name) + '</span></button>';
+  }
+  el.innerHTML = html;
+  var nm = $("arcChalName");
+  if (nm) {
+    var me = findFighter(arcChalId);
+    nm.textContent = me ? me.name : "未選択";
+  }
+}
+
+function setArcChallenger(id) {
+  arcChalId = id;
+  renderArcChalPicker();
+  renderPicker("arc");
+}
+
+function setArcKind(kind) {
+  arcKind = kind === "endless" ? "endless" : "order";
+  var btns = document.querySelectorAll("[data-arckind]");
+  for (var i = 0; i < btns.length; i++) {
+    var on = btns[i].getAttribute("data-arckind") === arcKind;
+    if (on) btns[i].classList.add("on"); else btns[i].classList.remove("on");
+    btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+  }
 }
 
 /* =========================================================
@@ -4019,6 +4463,143 @@ function openTournamentCard() {
   });
 }
 
+/* ---------- 🔥 勝ち抜き戦の結果カード ---------- */
+/* 連勝数・挑戦者・倒した相手の一覧（名前＋スコア・勝ちは金）・到達ラウンドをコート風に描く。
+   人数が多いときは2列に分け、行の高さを縮めて1枚に収める（最大100人）。 */
+function buildArcadeCard(noImages, imgs) {
+  var w = CARD_W, a = arc;
+  var list = a.defeated, n = list.length;
+  var cols = n > 14 ? 2 : 1;
+  var perCol = Math.max(1, Math.ceil(n / cols));
+  var headBottom = 540, footH = 176, legendH = 64;
+  var avail = CARD_MIN_H - headBottom - legendH - footH;
+  var rowH = Math.min(132, Math.max(34, Math.floor(avail / perCol)));
+  var tableH = perCol * rowH;
+  var h = Math.max(CARD_MIN_H, headBottom + tableH + legendH + footH);
+  var tableTop = headBottom + Math.max(0, Math.floor((h - footH - legendH - headBottom - tableH) / 2));
+
+  var c = cardNew(w, h), ctx = c.ctx;
+  var out = { canvas: c.canvas, ctx: ctx, w: w, h: h };
+  if (!ctx) return out;
+
+  cardPaintCourt(ctx, w, h);
+  cardHeader(ctx, w, "🔥 ブルスカ・勝ち抜き戦",
+    a.mode === "official" ? "📅 " + a.dateKey + " 公式勝ち抜き" : "🎲 ランダム勝ち抜き");
+
+  /* 連勝数（大きく） */
+  var big = "🔥 " + a.wins + "連勝";
+  var bigSize = cardFitSize(ctx, big, w - 200, 118, 56, "900");
+  cardFont(ctx, "900", bigSize);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "rgba(0,0,0,0.35)";
+  ctx.fillText(big, w / 2 + 4, 336);
+  ctx.fillStyle = "#ffd75e";
+  ctx.fillText(big, w / 2, 332);
+
+  /* 挑戦者（アバター＋名前） */
+  var avSize = 104, avTop = 366;
+  var nameFit = cardFitLines(ctx, a.challenger.name, 620, 44, 24, "900", 2);
+  cardFont(ctx, "900", nameFit.size);
+  var nw = 0, li;
+  for (li = 0; li < nameFit.lines.length; li++) nw = Math.max(nw, ctx.measureText(nameFit.lines[li]).width);
+  var blockW = avSize + 24 + Math.min(nw, 620);
+  var bx = Math.max(56, (w - blockW) / 2);
+  cardDrawAvatar(ctx, a.challenger, noImages ? null : (imgs && imgs[0]), bx, avTop, avSize);
+
+  cardFont(ctx, "800", 22);
+  ctx.fillStyle = "rgba(255,255,255,0.62)";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("挑戦者", bx + avSize + 24, avTop - 8);
+
+  var nlh = nameFit.size * 1.12;
+  var ny0 = avTop + avSize / 2 - (nameFit.lines.length - 1) * nlh / 2 + nameFit.size * 0.36;
+  cardFont(ctx, "900", nameFit.size);
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "left";
+  for (li = 0; li < nameFit.lines.length; li++) ctx.fillText(nameFit.lines[li], bx + avSize + 24, ny0 + li * nlh);
+
+  /* 到達ラウンド／敗退・全員撃破・打ち切り */
+  var status = arcStatusLine();
+  var stSize = cardFitSize(ctx, status, w - 120, 30, 18, "800");
+  cardFont(ctx, "800", stSize);
+  ctx.fillStyle = "rgba(255,255,255,0.88)";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText(status, w / 2, avTop + avSize + 44);
+
+  /* 倒した相手の一覧（名前の金＝撃破） */
+  cardFont(ctx, "800", 26);
+  ctx.fillStyle = "rgba(247,230,168,0.94)";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("倒した相手 " + n + "人", 60, tableTop - 22);
+
+  var gapX = 36;
+  var colW = cols === 2 ? (w - 120 - gapX) / 2 : w - 120;
+  var rowFont = Math.max(16, Math.min(38, Math.round(rowH * 0.42)));
+  var ri;
+  for (ri = 0; ri < n; ri++) {
+    var r = list[ri];
+    var col = Math.floor(ri / perCol), row = ri % perCol;
+    var x = 60 + col * (colW + gapX);
+    var y = tableTop + row * rowH;
+    ctx.save();
+    cardRoundRect(ctx, x, y + 2, colW, rowH - 6, 12);
+    ctx.fillStyle = row % 2 === 0 ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.03)";
+    ctx.fill();
+    ctx.restore();
+
+    var ty = y + rowH / 2 - 1;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+    cardFont(ctx, "900", Math.max(13, rowFont * 0.82));
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.fillText(String(ri + 1), x + 32, ty);
+
+    var nmFit = cardFitLines(ctx, r.opp.name, colW - 176, rowFont, 13, "900", 1);
+    cardFont(ctx, "900", nmFit.size);
+    ctx.fillStyle = "#f7e6a8";
+    ctx.textAlign = "left";
+    ctx.fillText(nmFit.lines[0], x + 62, ty);
+
+    cardFont(ctx, "900", rowFont);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#ffd75e";
+    ctx.fillText(r.s1 + "-" + r.s2, x + colW - 18, ty);
+  }
+
+  cardFont(ctx, "700", 22);
+  ctx.fillStyle = "rgba(255,255,255,0.72)";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("名前の金＝倒した相手／スコアは挑戦者から見たセット数（2-0 か 2-1）",
+    w / 2, tableTop + tableH + 44);
+
+  cardFooter(ctx, w, h, 36, 22);
+  return out;
+}
+
+function openArcadeCard() {
+  if (!arc || !arc.finished) {
+    showToast("勝ち抜きが終わってから作れるよ");
+    return;
+  }
+  showToast("📷 勝ち抜きカードを作ってるよ…");
+  var dk = arc.dateKey || jstDateKey();
+  var render = function (imgs) {
+    return function (ratio) {
+      return cardRender(function (noImages) { return buildArcadeCard(noImages, imgs); }, ratio);
+    };
+  };
+  cardLoadImage(cardAvatarSrc(arc.challenger)).then(function (img) {
+    showCardModal("blueska-wimbledon-" + dk + "-arcade.png", "勝ち抜き結果カード", render([img]));
+  }, function () {
+    showCardModal("blueska-wimbledon-" + dk + "-arcade.png", "勝ち抜き結果カード", render([null]));
+  });
+}
+
 /* ---------- プレビューのモーダル ---------- */
 
 /* iOS 判定（Safari の <a download> は「写真」ではなく“ファイル”アプリに入るので導線を変える） */
@@ -4194,7 +4775,7 @@ function showCardModal(filename, caption, render) {
 
 /* ========================= モード切替 ========================= */
 function setMode(mode) {
-  if (mode !== "duel" && mode !== "tournament" && mode !== "league") mode = "duel";
+  if (mode !== "duel" && mode !== "tournament" && mode !== "league" && mode !== "arcade") mode = "duel";
   currentMode = mode;
   stopAuto();
 
@@ -4204,7 +4785,7 @@ function setMode(mode) {
     if (on) tabs[i].classList.add("active"); else tabs[i].classList.remove("active");
     tabs[i].setAttribute("aria-selected", on ? "true" : "false");
   }
-  var ids = { duel: "panel-duel", tournament: "panel-tournament", league: "panel-league" };
+  var ids = { duel: "panel-duel", tournament: "panel-tournament", league: "panel-league", arcade: "panel-arcade" };
   for (var k in ids) {
     if (!hasOwn(ids, k)) continue;
     var el = $(ids[k]);
@@ -4217,6 +4798,10 @@ function setMode(mode) {
   } else if (mode === "league") {
     renderPicker("lg");
     if (st) st.textContent = lg ? "📊 リーグ戦結果" : "📊 メンバーを選んで開催";
+  } else if (mode === "arcade") {
+    renderArcChalPicker();
+    renderPicker("arc");
+    if (st) st.textContent = arc ? (arc.finished ? "🔥 " + arc.wins + "連勝で終了" : "🔥 " + arc.wins + "連勝中") : "🔥 挑戦者と相手を選んで開始";
   } else {
     renderArenaHeader();
     if (st) st.textContent = match ? (match.finished ? "対戦終了" : "対戦中") : "選手を選んで試合開始";
@@ -4226,6 +4811,8 @@ function setMode(mode) {
 function initTournamentUI() {
   trnSel = defaultPickSet();
   lgSel = defaultPickSet();
+  arcOppSel = defaultPickSet();
+  arcChalId = selectedP1Id || (customFighters[0] && customFighters[0].id) || NPC_FIGHTERS[2].id;
 
   var tabs = document.querySelector(".mode-tabs");
   if (tabs) tabs.addEventListener("click", function (ev) {
@@ -4273,6 +4860,10 @@ function initTournamentUI() {
   if (lOff) lOff.addEventListener("click", function () { startLeague("official"); });
   if (lRnd) lRnd.addEventListener("click", function () { startLeague("random"); });
 
+  var aOff = $("arcOfficialBtn"), aRnd = $("arcRandomBtn");
+  if (aOff) aOff.addEventListener("click", function () { startArcade("official"); });
+  if (aRnd) aRnd.addEventListener("click", function () { startArcade("random"); });
+
   document.addEventListener("click", function (ev) {
     var pa = ev.target.closest("[data-pickact]");
     if (pa) {
@@ -4280,12 +4871,19 @@ function initTournamentUI() {
       pickAction(parts[0], parts[1]);
       return;
     }
+    var chal = ev.target.closest("[data-arcchal]");
+    if (chal) { setArcChallenger(chal.getAttribute("data-arcchal")); return; }
+    var ak = ev.target.closest("[data-arckind]");
+    if (ak) { setArcKind(ak.getAttribute("data-arckind")); return; }
     var chip = ev.target.closest("[data-pick]");
     if (chip) togglePick(chip.getAttribute("data-pick"), chip.getAttribute("data-id"));
   });
 
   renderPicker("trn");
   renderPicker("lg");
+  renderArcChalPicker();
+  renderPicker("arc");
+  setArcKind("order");
 }
 
 /* ---------- Boot ---------- */
