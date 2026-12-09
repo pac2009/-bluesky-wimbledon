@@ -4106,7 +4106,7 @@ function cardModalApply(res, filename) {
   var note = $("cardShotNote");
   if (note) note.textContent = cardModalNoteText(res, cardCanShare(filename));
   var light = $("cardShotLight");
-  if (light) light.textContent = res.ratio === 1 ? "✨ 高画質（2倍）" : "🪶 軽量版（1080×1350）";
+  if (light) light.textContent = res.ratio === 1 ? "✨ 高画質（2倍）" : ("🪶 軽量版（" + res.w + "×" + res.h + "）");
   return true;
 }
 
@@ -4129,7 +4129,7 @@ function showCardModal(filename, caption, render) {
     var openAttr = ALLOW_SHARE ? ' target="_blank" rel="noopener"' : '';
     var saveBtn = '<a class="' + (IS_IOS ? "btn-ghost" : "btn-primary") + ' btn-sm" id="cardShotSave" download="' + escapeHtml(filename) + '">' + (IS_IOS ? "⬇️ ファイルに保存" : "⬇️ 画像を保存") + '</a>';
     var openBtn = '<a class="' + (IS_IOS ? (canShare ? "btn-ghost" : "btn-primary") : "btn-ghost") + ' btn-sm" id="cardShotOpen" href="#"' + openAttr + '>' + (IS_IOS ? "🖼️ 画像を開いて長押し保存" : "🖼️ 画像を開く") + '</a>';
-    var lightBtn = '<button type="button" class="btn-ghost btn-sm" id="cardShotLight">🪶 軽量版（1080×1350）</button>';
+    var lightBtn = '<button type="button" class="btn-ghost btn-sm" id="cardShotLight">🪶 軽量版（' + res.w + "×" + res.h + '）</button>';
     var closeBtn2 = '<button type="button" class="btn-ghost btn-sm" id="cardShotClose2">閉じる</button>';
     var shotBody;
     if (IS_IOS) {
