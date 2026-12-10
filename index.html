@@ -4136,7 +4136,13 @@ function openMatchCard() {
 /* ---------- 📊 リーグ戦の順位表カード ---------- */
 function buildLeagueCard(noImages, imgs) {
   var rows = lg.rows, n = rows.length, w = CARD_W;
-  var headBottom = 300, footH = 176, legendH = 62;
+  var footH = 176, legendH = 62;
+  /* 縦の並び：タイトル(96) → モード札(128〜188) → サブタイトル(250) → テーブルヘッダ → 行
+     人数が増えて tableTop が上がっても、サブタイトル行とテーブルヘッダ行が重ならないよう
+     「ヘッダ行の高さまで」を余白に含めて tableTop の下限にする */
+  var subY = 250, subSize = 30, headSize = 26, headGap = 44;
+  var subBottom = subY + Math.round(subSize * 0.34);
+  var headBottom = subBottom + headGap + headSize * 2;
   var minAvail = CARD_MIN_H - headBottom - footH;
   /* 人数が少ないときは行を高くしてカードを埋め、多いときは縮めて収める */
   var rowH = Math.min(180, Math.max(46, Math.floor(minAvail / Math.max(1, n))));
@@ -4152,23 +4158,25 @@ function buildLeagueCard(noImages, imgs) {
   var nameMaxW = Math.min(460, 690 - nameX);
 
   var c = cardNew(w, h), ctx = c.ctx;
-  var out = { canvas: c.canvas, ctx: ctx, w: w, h: h };
+  /* レイアウト値も返す（テストでヘッダの重なりを検査できるように） */
+  var out = { canvas: c.canvas, ctx: ctx, w: w, h: h,
+    rowH: rowH, headBottom: headBottom, tableTop: tableTop, subY: subY };
   if (!ctx) return out;
 
   cardPaintCourt(ctx, w, h);
   cardHeader(ctx, w, "📊 ブルスカ・リーグ戦",
     lg.mode === "official" ? "📅 " + lg.dateKey + " 公式リーグ戦" : "🎲 ランダムリーグ戦");
 
-  cardFont(ctx, "800", 30);
+  cardFont(ctx, "800", subSize);
   ctx.fillStyle = "rgba(255,255,255,0.86)";
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
-  ctx.fillText("参加" + n + "人・総当たり" + lg.matches.length + "試合　勝点＝勝×3", w / 2, 250);
+  ctx.fillText("参加" + n + "人・総当たり" + lg.matches.length + "試合　勝点＝勝×3", w / 2, subY);
 
   /* 列：順位 / 名前 / 勝-敗 / セット差 / 勝点 */
   var colRank = 116, colRec = 706, colDiff = 854, colPts = 964;
   var headY = tableTop - 26;
-  cardFont(ctx, "800", 26);
+  cardFont(ctx, "800", headSize);
   ctx.fillStyle = "rgba(255,255,255,0.66)";
   ctx.textBaseline = "alphabetic";
   ctx.textAlign = "center";
