@@ -3157,7 +3157,7 @@ function startLeague(mode) {
     }
   }
   var rows = ordered.map(function (f, idx) {
-    return { f: f, idx: idx, w: 0, l: 0, sw: 0, sl: 0, diff: 0, pts: 0 };
+    return { f: f, idx: idx, w: 0, l: 0, sw: 0, sl: 0, diff: 0 };
   });
   matches.forEach(function (m) {
     var r1 = rows[m.ai], r2 = rows[m.bi];
@@ -3165,7 +3165,7 @@ function startLeague(mode) {
     r2.sw += m.s2; r2.sl += m.s1;
     if (m.winnerSide === 1) { r1.w++; r2.l++; } else { r2.w++; r1.l++; }
   });
-  rows.forEach(function (r) { r.pts = r.w * 3; r.diff = r.sw - r.sl; });
+  rows.forEach(function (r) { r.diff = r.sw - r.sl; });
   rankLeagueRows(rows, matches);
   lg = {
     mode: mode, dateKey: dateKey, nonce: nonce, players: ordered,
@@ -3199,17 +3199,18 @@ function groupLeagueStats(group, matches) {
   return stats;
 }
 
-/* 順位付け：勝点 → 直接対決（同点2人＝対戦勝者／同点3人以上＝グループ内ミニリーグ）
-   → 全体の得失セット差 → 全体の獲得セット数 → 参加順 */
+/* 順位付け：勝利数 → 直接対決（同数2人＝対戦勝者／同数3人以上＝グループ内ミニリーグ）
+   → 全体の得失セット差 → 全体の獲得セット数 → 参加順。
+   引き分けがないので勝利数だけで順位が決まる。 */
 function rankLeagueRows(rows, matches) {
-  var byPts = {}, ptsOrder = [], i, j;
+  var byW = {}, wOrder = [], i, j;
   for (i = 0; i < rows.length; i++) {
-    var key = "p" + rows[i].pts;
-    if (!byPts[key]) { byPts[key] = []; ptsOrder.push(key); }
-    byPts[key].push(rows[i]);
+    var key = "w" + rows[i].w;
+    if (!byW[key]) { byW[key] = []; wOrder.push(key); }
+    byW[key].push(rows[i]);
   }
-  for (i = 0; i < ptsOrder.length; i++) {
-    var group = byPts[ptsOrder[i]];
+  for (i = 0; i < wOrder.length; i++) {
+    var group = byW[wOrder[i]];
     if (group.length < 2) continue;
     var gs = groupLeagueStats(group, matches);
     for (j = 0; j < group.length; j++) {
@@ -3218,7 +3219,7 @@ function rankLeagueRows(rows, matches) {
     }
   }
   rows.sort(function (a, b) {
-    if (b.pts !== a.pts) return b.pts - a.pts;
+    if (b.w !== a.w) return b.w - a.w;
     if (a.h2h && b.h2h) {
       if (b.h2h.w !== a.h2h.w) return b.h2h.w - a.h2h.w;
       if (b.h2h.diff !== a.h2h.diff) return b.h2h.diff - a.h2h.diff;
@@ -3233,7 +3234,7 @@ function rankLeagueRows(rows, matches) {
 
 function standingsHtml() {
   var html = '<div class="table-scroll"><table class="standings"><thead><tr>' +
-    '<th>#</th><th class="name">選手</th><th>勝</th><th>負</th><th>セット差</th><th>勝点</th>' +
+    '<th>#</th><th class="name">選手</th><th>勝</th><th>負</th><th>セット差</th>' +
     '</tr></thead><tbody>';
   for (var i = 0; i < lg.rows.length; i++) {
     var r = lg.rows[i];
@@ -3244,11 +3245,10 @@ function standingsHtml() {
       '<td class="rank">' + medal + '</td>' +
       '<td class="name"><span class="nm" title="' + escapeHtml(r.f.name) + '">' + escapeHtml(r.f.name) + '</span></td>' +
       '<td>' + r.w + '</td><td>' + r.l + '</td>' +
-      '<td class="' + (r.diff > 0 ? "pos" : (r.diff < 0 ? "neg" : "")) + '">' + diffTxt + '</td>' +
-      '<td><b>' + r.pts + '</b></td></tr>';
+      '<td class="' + (r.diff > 0 ? "pos" : (r.diff < 0 ? "neg" : "")) + '">' + diffTxt + '</td></tr>';
   }
   html += '</tbody></table></div>' +
-    '<div class="hint">勝ち点＝勝×3。同点は直接対決（2人＝対戦勝者／3人以上＝同点者どうしのミニリーグ）→ 得失セット差 → 獲得セット数 → 参加順で順位を決めます。各試合は先に2セット（2-0 か 2-1・引き分けなし）、あいこはセット内サドンデス。セット差は獲得セット数−喪失セット数。</div>';
+    '<div class="hint">同点は直接対決（2人＝対戦勝者／3人以上＝同点者どうしのミニリーグ）→ 得失セット差 → 獲得セット数 → 参加順で順位を決めます。各試合は先に2セット（2-0 か 2-1・引き分けなし）、あいこはセット内サドンデス。セット差は獲得セット数−喪失セット数。</div>';
   return html;
 }
 
@@ -3296,7 +3296,7 @@ function leagueRowLine(i) {
   var r = lg.rows[i];
   var mark = i === 0 ? "🥇" : (i === 1 ? "🥈" : (i === 2 ? "🥉" : (i + 1) + "."));
   return mark + " " + r.f.name + " " + r.w + "勝" + r.l + "敗 " +
-    (r.diff > 0 ? "+" : "") + r.diff + " " + r.pts + "pt";
+    (r.diff > 0 ? "+" : "") + r.diff;
 }
 
 function leagueHeaderLine() {
@@ -4371,7 +4371,7 @@ function buildLeagueCard(noImages, imgs) {
   var avX = 168;
   var avRing = Math.max(2, Math.min(6, Math.round(avSize * 0.07)));
   var nameX = avX + avSize + 16;
-  var nameMaxW = Math.min(460, 690 - nameX);
+  var nameMaxW = Math.min(500, 726 - nameX);
 
   var c = cardNew(w, h), ctx = c.ctx;
   /* レイアウト値も返す（テストでヘッダの重なりを検査できるように） */
@@ -4387,10 +4387,10 @@ function buildLeagueCard(noImages, imgs) {
   ctx.fillStyle = "rgba(255,255,255,0.86)";
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
-  ctx.fillText("参加" + n + "人・総当たり" + lg.matches.length + "試合　勝点＝勝×3", w / 2, subY);
+  ctx.fillText("参加" + n + "人・総当たり" + lg.matches.length + "試合", w / 2, subY);
 
-  /* 列：順位 / 名前 / 勝-敗 / セット差 / 勝点 */
-  var colRank = 116, colRec = 706, colDiff = 854, colPts = 964;
+  /* 列：順位 / 名前 / 勝-敗 / セット差 */
+  var colRank = 116, colRec = 800, colDiff = 966;
   var headY = tableTop - 26;
   cardFont(ctx, "800", headSize);
   ctx.fillStyle = "rgba(255,255,255,0.66)";
@@ -4399,7 +4399,6 @@ function buildLeagueCard(noImages, imgs) {
   ctx.fillText("順位", colRank, headY);
   ctx.fillText("勝-敗", colRec, headY);
   ctx.fillText("セット差", colDiff, headY);
-  ctx.fillText("勝点", colPts, headY);
   ctx.textAlign = "left";
   ctx.fillText("名前", nameX, headY);
 
@@ -4445,10 +4444,6 @@ function buildLeagueCard(noImages, imgs) {
 
     ctx.fillStyle = r.diff > 0 ? "#8ee6a8" : (r.diff < 0 ? "#ff9a8f" : "rgba(255,255,255,0.85)");
     ctx.fillText((r.diff > 0 ? "+" : "") + r.diff, colDiff, ty);
-
-    cardFont(ctx, "900", rowFont);
-    ctx.fillStyle = "#f7e6a8";
-    ctx.fillText(String(r.pts), colPts, ty);
   }
 
   var tableEnd = tableTop + tableH;
