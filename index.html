@@ -2271,8 +2271,9 @@ function fetchTagPage(isFirst) {
 
     var added = addTagPosts(posts);
     tagSearch.until = oldestTagPostTime();
-    /* 空のページか、新しい投稿が増えなくなったら「もっと見る」は出さない */
-    tagSearch.more = posts.length > 0 && added > 0 && !!tagSearch.until;
+    /* 続きがあるかはAPIの cursor の有無で判断する（cursor自体は匿名では使えない）。
+       空のページか、新しい投稿が増えなくなったら「もっと見る」は出さない。 */
+    tagSearch.more = !!(data && data.cursor) && added > 0 && !!tagSearch.until;
 
     if (tagSearch.mode === "text" && isFirst) {
       setSearchNote("タグとして付いた投稿は見つからなかったので、本文に「" + escapeHtml(tagSearch.tag) + "」が入った投稿を表示中（# の前にスペースを入れて投稿するとタグとして認識されるよ）。" +
