@@ -4299,7 +4299,7 @@ function cardBracketDrawName(ctx, name, x, cy, maxW, rowH, weight, color) {
 /* 不戦勝の箱：名前＋「不戦勝」バッジ（次ラウンドへ自動で進む） */
 function cardBracketByeBox(ctx, m, x, y, bw, bh, noImages, imgs) {
   var badge = "不戦勝";
-  var bs = Math.max(11, Math.round(bh * 0.24));
+  var bs = Math.max(11, Math.min(24, Math.round(bh * 0.24)));
   cardFont(ctx, "900", bs);
   var bwid = Math.min(bw * 0.38, ctx.measureText(badge).width + 16);
   var bhei = Math.min(bh - 4, bs + 12);
@@ -4317,15 +4317,27 @@ function cardBracketByeBox(ctx, m, x, y, bw, bh, noImages, imgs) {
 
   /* サムネ（不戦勝で勝ち上がる選手）を名前の左に。バッジは右端のまま */
   var nameRight = x + 9 + (bw - 18 - bwid - 10);
-  var avSize = Math.max(14, Math.min(48, Math.round(bh * 0.5)));
+  var avSize = Math.max(14, Math.min(44, Math.round(bh * 0.4)));
   var nameX = x + 9;
   if (m.winner) {
     cardDrawAvatar(ctx, m.winner, noImages ? null : cardFighterImg(imgs, m.winner),
       x + 7, y + (bh - avSize) / 2, avSize, Math.max(1.5, Math.min(5, Math.round(avSize * 0.1))));
-    nameX = x + 7 + avSize + 7;
+    nameX = x + 7 + avSize + 8;
   }
-  cardBracketDrawName(ctx, m.winner ? m.winner.name : "（空き）", nameX, y + bh / 2,
-    Math.max(24, nameRight - nameX), bh / 2, "900", "#ffffff");
+  /* 1行で入るなら少し縮めて1行に収める（「グリコーゲ／ン」のように1文字だけ折り返さない） */
+  var nm1 = m.winner ? m.winner.name : "（空き）";
+  var nameMax = Math.max(24, nameRight - nameX);
+  var nameSize = Math.max(12, Math.round(bh * 0.23));
+  var fit1 = cardFitSize(ctx, nm1, nameMax, nameSize, Math.max(11, Math.round(nameSize * 0.6)), "900");
+  if (cardWidth(ctx, nm1, "900", fit1) <= nameMax) {
+    cardFont(ctx, "900", fit1);
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(nm1, nameX, y + bh / 2 + 1);
+  } else {
+    cardBracketDrawName(ctx, nm1, nameX, y + bh / 2, nameMax, bh / 2, "900", "#ffffff");
+  }
 }
 
 /* ブラケットの試合箱（上段＝P1／下段＝P2。勝者は金枠＋太字、敗者は淡色） */
