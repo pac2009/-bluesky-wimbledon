@@ -369,6 +369,69 @@
   }
   .result-btns { display: flex; gap: 4px; margin-top: 5px; flex-wrap: wrap; }
   .result-btns button { padding: 4px 8px; font-size: 0.7rem; border-radius: 6px; }
+  .result-empty {
+    padding: 12px 10px;
+    border-radius: 10px;
+    border: 1px dashed var(--border);
+    background: var(--surface-alt);
+    color: var(--ink-muted);
+    font-size: 0.76rem;
+    font-weight: 700;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .search-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    min-width: 0;
+  }
+  .search-tools[hidden] { display: none !important; }
+  .chip-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--ink-muted);
+    font-size: 0.74rem;
+    font-weight: 800;
+    line-height: 1.15;
+    cursor: pointer;
+    user-select: none;
+    flex: 0 0 auto;
+    max-width: 100%;
+  }
+  .chip-toggle input {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: var(--court);
+    flex: 0 0 auto;
+  }
+  .chip-toggle.is-on { background: var(--court); border-color: var(--court-dark); color: #fff; }
+  .search-summary {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.73rem;
+    font-weight: 800;
+    color: var(--ink-muted);
+    overflow-wrap: anywhere;
+  }
+  .search-more {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+  .search-more[hidden] { display: none !important; }
 
   /* ---------- Arena ---------- */
   .arena-box {
@@ -1141,15 +1204,23 @@
   <section class="card">
     <h2 class="card-title">
       <span>2. ハッシュタグで選手を探す</span>
-      <span class="pill pill-npc">最新25件</span>
+      <span class="pill pill-npc">最大100件</span>
     </h2>
     <div class="input-row">
       <input type="text" id="tagInput" value="#ブルスカウィンブルドン" placeholder="#ブルスカウィンブルドン" autocomplete="off" spellcheck="false">
       <button class="btn-primary" id="searchBtn">検索</button>
     </div>
-    <div class="hint">先頭の # は自動で補います（全角の＃・♯でもOK）。画像付きの投稿を優先して並べます。</div>
+    <div class="hint">先頭の # は自動で補います（全角の＃・♯でもOK）。新しい順に最大100件ずつ読み込んで、画像付きの投稿を優先して並べます。続きは「もっと見る」で読めます。</div>
+    <div class="search-tools" id="searchTools" hidden>
+      <label class="chip-toggle" id="imgOnlyChip">
+        <input type="checkbox" id="imgOnlyToggle">
+        <span>画像付きのみ表示</span>
+      </label>
+      <span class="search-summary" id="tagStatus"></span>
+    </div>
     <div class="result-list" id="tagResults"></div>
-    <div class="hint" id="tagStatus"></div>
+    <button type="button" class="btn-ghost search-more" id="searchMoreBtn" hidden>もっと見る</button>
+    <div class="hint" id="tagNote"></div>
   </section>
 
   <!-- 3. My roster -->
@@ -2006,6 +2077,20 @@ $("postUrlInput").addEventListener("keydown", function (e) {
 });
 
 /* ---------- Hashtag search ---------- */
+var TAG_PAGE_LIMIT = 100;
+
+/* 1回の検索セッションぶんの状態（取得済みの投稿を持ち、絞り込みは手元でやり直す） */
+var tagSearch = {
+  tag: "",
+  mode: "tag",      /* "tag"：ハッシュタグ検索 / "text"：タグが0件のときの本文検索 */
+  posts: [],        /* 取得済みの投稿（uriで重複排除） */
+  seen: {},
+  until: null,      /* 次のページは、いちばん古い投稿の createdAt 以前から読む */
+  imgOnly: false,
+  loading: false,
+  more: false
+};
+
 function stripHash(tag) {
   /* 全角の＃・♯や全角スペースで入っても同じタグとして扱う */
   var t = String(tag || "").replace(/[＃♯]/g, "#").replace(/[\u3000\s]+/g, " ").trim().replace(/^#+/, "").replace(/\s+/g, "");
@@ -2061,49 +2146,179 @@ function bskyTextSearchUrl(tag) {
   return "https://bsky.app/search?q=" + encodeURIComponent(tag);
 }
 
-$("searchBtn").addEventListener("click", function () {
-  var tag = stripHash($("tagInput").value);
+/* 1ページ分のURL。limit の上限は100件。
+   Blueskyの公開APIは匿名の cursor 続き読み込みを403で断るので、
+   sort=latest で並べていちばん古い投稿の時刻（until）を境界に次のページを読む。 */
+function tagSearchPath(tag, mode, until) {
+  var path = "/xrpc/app.bsky.feed.searchPosts?q=" + encodeURIComponent(tag) +
+    "&limit=" + TAG_PAGE_LIMIT + "&sort=latest";
+  if (mode === "tag") path += "&tag=" + encodeURIComponent(tag);
+  if (until) path += "&until=" + encodeURIComponent(until);
+  return path;
+}
+
+function resetTagSearch(tag, mode) {
+  tagSearch.tag = tag;
+  tagSearch.mode = mode;
+  tagSearch.posts = [];
+  tagSearch.seen = {};
+  tagSearch.until = null;
+  tagSearch.more = false;
+}
+
+function addTagPosts(posts) {
+  var added = 0;
+  (posts || []).forEach(function (p) {
+    if (!p || !p.uri || tagSearch.seen[p.uri]) return;
+    tagSearch.seen[p.uri] = 1;
+    tagSearch.posts.push(p);
+    added++;
+  });
+  return added;
+}
+
+/* 取得済みでいちばん古い投稿の時刻（次のページの until） */
+function oldestTagPostTime() {
+  var oldest = null, oldestMs = Infinity;
+  tagSearch.posts.forEach(function (p) {
+    var t = p && p.record && p.record.createdAt;
+    var ms = t ? Date.parse(t) : NaN;
+    if (isNaN(ms)) return;
+    if (ms < oldestMs) { oldestMs = ms; oldest = t; }
+  });
+  return oldest;
+}
+
+function tagSearchLabel() {
+  return tagSearch.mode === "text" ? "本文「" + tagSearch.tag + "」" : "#" + tagSearch.tag;
+}
+
+/* 取得済みの配列から表示する分を作る（画像付き絞り込みはここだけ） */
+function tagSearchView() {
+  var ordered = orderPostsForList(tagSearch.posts);
+  var list = ordered.ordered;
+  if (tagSearch.imgOnly) {
+    list = list.filter(function (p) { return postRealImages(p).length > 0; });
+  }
+  return { list: list, total: ordered.ordered.length, withImg: ordered.withImgCount };
+}
+
+function updateMoreButton() {
+  var moreBtn = $("searchMoreBtn");
+  if (!moreBtn) return;
+  moreBtn.hidden = !tagSearch.more;
+  moreBtn.disabled = tagSearch.loading;
+  if (!tagSearch.loading) moreBtn.textContent = "もっと見る（さらに最大" + TAG_PAGE_LIMIT + "件）";
+}
+
+function renderTagSearch() {
+  var view = tagSearchView();
   var listEl = $("tagResults");
   var statusEl = $("tagStatus");
+  var chip = $("imgOnlyChip");
+
+  if (view.list.length) {
+    listEl.innerHTML = renderTagPosts(view.list);
+  } else if (tagSearch.imgOnly && view.total) {
+    listEl.innerHTML = '<div class="result-empty">画像付きの投稿は0件だよ。絞り込みをOFFにすると ' + view.total + '件 出るよ。</div>';
+  } else {
+    listEl.innerHTML = '<div class="result-empty">該当する投稿が見つからなかったよ。</div>';
+  }
+
+  var toggle = $("imgOnlyToggle");
+  if (toggle) toggle.checked = tagSearch.imgOnly;
+  if (chip) {
+    if (tagSearch.imgOnly) chip.classList.add("is-on");
+    else chip.classList.remove("is-on");
+  }
+
+  statusEl.textContent = tagSearch.imgOnly
+    ? tagSearchLabel() + "：画像付き " + view.withImg + "件 / 全" + view.total + "件"
+    : tagSearchLabel() + "：全" + view.total + "件（画像付き " + view.withImg + "件）";
+
+  updateMoreButton();
+}
+
+function setSearchNote(html) {
+  var note = $("tagNote");
+  if (note) note.innerHTML = html || "";
+}
+
+/* isFirst=false のときは、前回の続き（until）を読んで後ろに足す */
+function fetchTagPage(isFirst) {
+  tagSearch.loading = true;
+  var moreBtn = $("searchMoreBtn");
+  if (!isFirst && moreBtn) { moreBtn.disabled = true; moreBtn.textContent = "読み込み中…"; }
+  var path = tagSearchPath(tagSearch.tag, tagSearch.mode, isFirst ? null : tagSearch.until);
+
+  return bskyFetch(path).then(function (data) {
+    var posts = (data && data.posts) || [];
+
+    if (isFirst && !posts.length && tagSearch.mode === "tag") {
+      /* タグ付きの投稿が0件：タグ名を本文に含む投稿の検索へ切り替える */
+      resetTagSearch(tagSearch.tag, "text");
+      $("tagStatus").textContent = "本文に「" + tagSearch.tag + "」が入った投稿を探しています…";
+      return fetchTagPage(true);
+    }
+
+    if (isFirst && !posts.length) {
+      $("tagResults").innerHTML = "";
+      $("tagStatus").textContent = tagSearchLabel() + " の投稿が見つからなかったよ";
+      setSearchNote("タグを変えて試してみて（例：#ブルスカウィンブルドン / #テニス）。" +
+        '<br><a href="' + bskySearchUrl(tagSearch.tag) + '" target="_blank" rel="noopener">Blueskyで「#' + escapeHtml(tagSearch.tag) + '」を検索する</a>');
+      return;
+    }
+
+    var added = addTagPosts(posts);
+    tagSearch.until = oldestTagPostTime();
+    /* 空のページか、新しい投稿が増えなくなったら「もっと見る」は出さない */
+    tagSearch.more = posts.length > 0 && added > 0 && !!tagSearch.until;
+
+    if (tagSearch.mode === "text" && isFirst) {
+      setSearchNote("タグとして付いた投稿は見つからなかったので、本文に「" + escapeHtml(tagSearch.tag) + "」が入った投稿を表示中（# の前にスペースを入れて投稿するとタグとして認識されるよ）。" +
+        '<br><a href="' + bskyTextSearchUrl(tagSearch.tag) + '" target="_blank" rel="noopener">Blueskyで「' + escapeHtml(tagSearch.tag) + '」を本文検索する</a>');
+    } else if (isFirst) {
+      setSearchNote("");
+    }
+
+    renderTagSearch();
+  }).catch(function (err) {
+    $("tagStatus").innerHTML = '<span class="error-text">検索できなかったよ：' + escapeHtml(err.message || "ネットワークエラー") + "</span>";
+    setSearchNote("");
+  }).then(function () {
+    tagSearch.loading = false;
+    updateMoreButton();
+  });
+}
+
+$("searchBtn").addEventListener("click", function () {
+  var tag = stripHash($("tagInput").value);
   if (!tag) { showToast("ハッシュタグを入れてね"); return; }
 
   var btn = this;
   btn.disabled = true;
   btn.textContent = "検索中…";
-  listEl.innerHTML = "";
-  statusEl.textContent = "#" + tag + " を検索しています…";
+  $("searchTools").hidden = false;
+  $("tagResults").innerHTML = "";
+  $("searchMoreBtn").hidden = true;
+  setSearchNote("");
+  resetTagSearch(tag, "tag");
+  $("tagStatus").textContent = "#" + tag + " を検索しています…";
 
-  var path = "/xrpc/app.bsky.feed.searchPosts?q=" + encodeURIComponent("#" + tag) + "&limit=25";
-  bskyFetch(path).then(function (data) {
-    var posts = (data && data.posts) || [];
-    if (posts.length) {
-      var hit = orderPostsForList(posts);
-      statusEl.textContent = "#" + tag + "：" + hit.ordered.length + "件（画像付き " + hit.withImgCount + "件）";
-      listEl.innerHTML = renderTagPosts(hit.ordered);
-      return;
-    }
-    /* タグ付き投稿が0件：# を外したタグ名テキストで本文検索へフォールバック */
-    statusEl.textContent = "#" + tag + " のタグ付き投稿は0件。本文に「" + tag + "」が入った投稿を探しています…";
-    var textPath = "/xrpc/app.bsky.feed.searchPosts?q=" + encodeURIComponent(tag) + "&limit=25";
-    return bskyFetch(textPath).then(function (data2) {
-      var posts2 = (data2 && data2.posts) || [];
-      if (!posts2.length) {
-        statusEl.innerHTML = "#" + escapeHtml(tag) + " の投稿が見つからなかったよ。" +
-          '<br>タグを変えて試してみて（例：#ブルスカウィンブルドン / #テニス）。' +
-          '<br><a href="' + bskySearchUrl(tag) + '" target="_blank" rel="noopener">Blueskyで「#' + escapeHtml(tag) + '」を検索する</a>';
-        return;
-      }
-      var hit2 = orderPostsForList(posts2);
-      statusEl.innerHTML = "タグとして付いた投稿はまだ0件みたい。本文に「" + escapeHtml(tag) + "」が入った投稿が " + hit2.ordered.length + "件 見つかったよ（タグとして認識させるには # の前にスペースを入れて投稿してね）" +
-        '<br><a href="' + bskyTextSearchUrl(tag) + '" target="_blank" rel="noopener">Blueskyで「' + escapeHtml(tag) + '」を本文検索する</a>';
-      listEl.innerHTML = renderTagPosts(hit2.ordered);
-    });
-  }).catch(function (err) {
-    statusEl.innerHTML = '<span class="error-text">検索できなかったよ：' + escapeHtml(err.message || "ネットワークエラー") + '</span>';
-  }).then(function () {
+  fetchTagPage(true).then(function () {
     btn.disabled = false;
     btn.textContent = "検索";
   });
+});
+
+$("searchMoreBtn").addEventListener("click", function () {
+  if (tagSearch.loading || !tagSearch.until) return;
+  fetchTagPage(false);
+});
+
+$("imgOnlyToggle").addEventListener("change", function () {
+  tagSearch.imgOnly = !!this.checked;
+  renderTagSearch();
 });
 
 $("tagInput").addEventListener("keydown", function (e) {

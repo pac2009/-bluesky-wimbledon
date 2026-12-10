@@ -41,14 +41,15 @@ Blueskyの投稿イラストを選手にして、三すくみのセットマッ�
 
 1. Bluesky の投稿URL（`https://bsky.app/profile/…/post/…`）を貼って「読み込み」→ 名前を付けて「コートに登録」
 2. または画像をアップロード（イラスト・猫・ぬい写真など、ピクセルから数値化）→「👇 選手名を入れてね！」欄にお名前を入れて「コートに登録」（ファイル名は自動では入りません）
-3. ハッシュタグ検索からワンタップで P1 / P2 にエントリー
+3. ハッシュタグ検索からワンタップで P1 / P2 にエントリー（新しい順に最大100件ずつ読み込み、続きは「もっと見る」。「画像付きのみ表示」で絞り込み）
 4. 「🔗 挑戦状リンクをコピー」で `?vs=…` 付きURLを配布。開いた人の画面では挑戦者が自動で P2 にセットされます
 5. 「🎾 今日の公式戦（日替わり）」で対戦開始。結果のコピーテキストには「📅 YYYY-MM-DD 公式戦」が入ります（Bluesky の同日対戦と照らし合わせられます）
 
 ## 技術メモ
 
 - 単一 `index.html` のみ。ビルド不要・外部依存なし（GitHub Pages でそのまま配信）
-- Bluesky 公開API（`public.api.bsky.app` → `api.bsky.app` 自動フォールバック）をブラウザから直接利用（`access-control-allow-origin: *`）
+- Bluesky 公開API（`api.bsky.app` → `public.api.bsky.app` 自動フォールバック）をブラウザから直接利用（`access-control-allow-origin: *`）
+- ハッシュタグ検索は `app.bsky.feed.searchPosts` を `limit=100&sort=latest` で呼ぶ。匿名の `cursor` 続き読み込みはBluesky側が403で断るため、次ページは `until=`（取得済みでいちばん古い投稿の `createdAt`）で読み、`uri` で重複を除く
 - カード内の選手画像は、`cdn.bsky.app` がCORSヘッダを返さないため **PDSの `com.atproto.sync.getBlob`（`bsky.social`、ACAO:*）をfetch → objectURL** で読み込んでCanvasに描く（取得済みはメモリにキャッシュ。失敗したら頭文字＋色のフォールバック）。ミニアプリ版はページがネットワークから切り離されているので、この取得は行わず頭文字のフォールバックになる
 - データは保存しません。選手リストはブラウザの `localStorage` のみ
 - 芝生コート風UI・レスポンシブ・ダークモード対応
