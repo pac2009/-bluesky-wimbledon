@@ -3238,7 +3238,19 @@ function arcOpponentAt(no) {
   var n = arc.pool.length;
   var cycle = Math.floor((no - 1) / n);
   if (!arc.cycles[cycle]) {
-    arc.cycles[cycle] = arcOrderPool(arc.pool, arc.mode, arc.dateKey, arc.nonce, arc.challenger, cycle + 1);
+    var ord = arcOrderPool(arc.pool, arc.mode, arc.dateKey, arc.nonce, arc.challenger, cycle + 1);
+    /* 周の切り替わりで同じ相手が連続しないよう、前の周の最後と同じなら先頭をずらす */
+    if (cycle > 0 && n > 1) {
+      if (!arc.cycles[cycle - 1]) arcOpponentAt(cycle * n); /* 前の周を先に確定させる */
+      var prevLast = arc.cycles[cycle - 1] ? arc.cycles[cycle - 1][n - 1] : null;
+      if (prevLast && ord[0] && ord[0].id === prevLast.id) {
+        var swapAt = 1 + (fnv1a("arcade-cycle|" + (arc.dateKey || arc.nonce || "") + "|C" + (cycle + 1)) % (n - 1));
+        var first = ord[0];
+        ord[0] = ord[swapAt];
+        ord[swapAt] = first;
+      }
+    }
+    arc.cycles[cycle] = ord;
   }
   return arc.cycles[cycle][(no - 1) % n];
 }
@@ -3807,7 +3819,7 @@ function cardInitial(name) {
   return s ? Array.from(s)[0] : "🎾";
 }
 
-function cardDrawAvatar(ctx, f, img, x, y, size) {
+function cardDrawAvatar(ctx, f, img, x, y, size, ring) {
   ctx.save();
   cardRoundRect(ctx, x, y, size, size, size * 0.14);
   ctx.clip();
@@ -3832,12 +3844,51 @@ function cardDrawAvatar(ctx, f, img, x, y, size) {
     ctx.fillText(cardInitial(f && f.name), x + size / 2, y + size / 2 + size * 0.02);
   }
   ctx.restore();
+  /* 白いリング：既定は6px。順位表・トーナメント表の小さいサムネは細くする */
+  var rw = Math.max(1.5, Math.min(6, ring == null ? 6 : ring));
   ctx.save();
-  cardRoundRect(ctx, x + 3, y + 3, size - 6, size - 6, size * 0.14);
-  ctx.lineWidth = 6;
+  cardRoundRect(ctx, x + rw / 2, y + rw / 2, size - rw, size - rw, size * 0.14);
+  ctx.lineWidth = rw;
   ctx.strokeStyle = "rgba(255,255,255,0.82)";
   ctx.stroke();
   ctx.restore();
+}
+
+/* 選手キー（id、なければ名前）。同じ選手は何度出てきても同じサムネを使う */
+function cardFighterKey(f) {
+  if (!f) return "";
+  return f.id ? String(f.id) : String(f.name || "");
+}
+
+/* imgs（選手キー→読み込み済み Image）から選手の画像を取る。なければ null（＝頭文字の図形） */
+function cardFighterImg(imgs, f) {
+  if (!imgs || !f) return null;
+  var k = cardFighterKey(f);
+  return (k && imgs[k]) ? imgs[k] : null;
+}
+
+/* 選手のサムネをまとめて読み込む（同じ選手は1回だけ・CARD_IMG_CACHE で二重取得なし）。
+   戻り値は { 選手キー: Image }（読めなかった選手は入らない）。外部通信は増やさない。 */
+function cardPreloadFighters(list) {
+  var uniq = [], seen = {}, i, f, k;
+  for (i = 0; i < (list || []).length; i++) {
+    f = list[i];
+    if (!f) continue;
+    k = cardFighterKey(f);
+    if (!k || seen[k]) continue;
+    seen[k] = 1;
+    uniq.push(f);
+  }
+  var jobs = uniq.map(function (f) {
+    return cardLoadImage(cardAvatarSrc(f)).then(function (img) { return img || null; }, function () { return null; });
+  });
+  return Promise.all(jobs).then(function (loaded) {
+    var map = {};
+    for (var j = 0; j < uniq.length; j++) {
+      if (loaded[j]) map[cardFighterKey(uniq[j])] = loaded[j];
+    }
+    return map;
+  });
 }
 
 /* セット星取（⭕️＝獲得／🔺＝あいこ→サドンデス／❌＝喪失）を図形で描く */
@@ -4083,7 +4134,7 @@ function openMatchCard() {
 }
 
 /* ---------- 📊 リーグ戦の順位表カード ---------- */
-function buildLeagueCard() {
+function buildLeagueCard(noImages, imgs) {
   var rows = lg.rows, n = rows.length, w = CARD_W;
   var headBottom = 300, footH = 176, legendH = 62;
   var minAvail = CARD_MIN_H - headBottom - footH;
@@ -4092,6 +4143,13 @@ function buildLeagueCard() {
   var tableH = n * rowH;
   var h = Math.max(CARD_MIN_H, headBottom + tableH + legendH + footH);
   var tableTop = headBottom + Math.max(0, Math.floor((h - footH - headBottom - tableH - legendH) / 2));
+  /* サムネ：行の高さに合わせて大きさを決め、名前はサムネの右から始める
+     （4人の180px行なら小さめの92px、12人以上でも行からはみ出さない） */
+  var avSize = Math.max(20, Math.min(92, Math.round(rowH * 0.62)));
+  var avX = 168;
+  var avRing = Math.max(2, Math.min(6, Math.round(avSize * 0.07)));
+  var nameX = avX + avSize + 16;
+  var nameMaxW = Math.min(460, 690 - nameX);
 
   var c = cardNew(w, h), ctx = c.ctx;
   var out = { canvas: c.canvas, ctx: ctx, w: w, h: h };
@@ -4108,7 +4166,7 @@ function buildLeagueCard() {
   ctx.fillText("参加" + n + "人・総当たり" + lg.matches.length + "試合　勝点＝勝×3", w / 2, 250);
 
   /* 列：順位 / 名前 / 勝-敗 / セット差 / 勝点 */
-  var colRank = 116, colName = 196, colRec = 706, colDiff = 854, colPts = 964;
+  var colRank = 116, colRec = 706, colDiff = 854, colPts = 964;
   var headY = tableTop - 26;
   cardFont(ctx, "800", 26);
   ctx.fillStyle = "rgba(255,255,255,0.66)";
@@ -4119,7 +4177,7 @@ function buildLeagueCard() {
   ctx.fillText("セット差", colDiff, headY);
   ctx.fillText("勝点", colPts, headY);
   ctx.textAlign = "left";
-  ctx.fillText("名前", colName, headY);
+  ctx.fillText("名前", nameX, headY);
 
   var rowFont = Math.max(18, Math.min(40, Math.round(rowH * 0.42)));
   for (var i = 0; i < n; i++) {
@@ -4145,12 +4203,16 @@ function buildLeagueCard() {
       ctx.fillText(String(i + 1), colRank, ty);
     }
 
+    cardDrawAvatar(ctx, r.f, noImages ? null : cardFighterImg(imgs, r.f),
+      avX, y + (rowH - avSize) / 2, avSize, avRing);
+
     var nm = String(r.f.name);
-    var nmFit = cardFitLines(ctx, nm, 460, rowFont, 16, "800", 1);
+    var nmFit = cardFitLines(ctx, nm, nameMaxW, rowFont, 16, "800", 1);
     cardFont(ctx, "800", nmFit.size);
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "left";
-    ctx.fillText(nmFit.lines[0], colName, ty);
+    ctx.textBaseline = "middle";
+    ctx.fillText(nmFit.lines[0], nameX, ty);
 
     cardFont(ctx, "800", rowFont);
     ctx.textAlign = "center";
@@ -4183,8 +4245,16 @@ function openLeagueCard() {
   }
   showToast("📷 順位表を作ってるよ…");
   var dk = lg.dateKey || jstDateKey();
-  showCardModal("blueska-wimbledon-" + dk + "-league.png", "リーグ順位表", function (ratio) {
-    return cardRender(function () { return buildLeagueCard(); }, ratio);
+  var render = function (imgs) {
+    return function (ratio) {
+      return cardRender(function (noImages) { return buildLeagueCard(noImages, imgs); }, ratio);
+    };
+  };
+  /* 全員のサムネを先に読み込んでから描く（読めない選手は頭文字） */
+  cardPreloadFighters(lg.rows.map(function (r) { return r.f; })).then(function (imgs) {
+    showCardModal("blueska-wimbledon-" + dk + "-league.png", "リーグ順位表", render(imgs));
+  }, function () {
+    showCardModal("blueska-wimbledon-" + dk + "-league.png", "リーグ順位表", render(null));
   });
 }
 
@@ -4227,7 +4297,7 @@ function cardBracketDrawName(ctx, name, x, cy, maxW, rowH, weight, color) {
 }
 
 /* 不戦勝の箱：名前＋「不戦勝」バッジ（次ラウンドへ自動で進む） */
-function cardBracketByeBox(ctx, m, x, y, bw, bh) {
+function cardBracketByeBox(ctx, m, x, y, bw, bh, noImages, imgs) {
   var badge = "不戦勝";
   var bs = Math.max(11, Math.round(bh * 0.24));
   cardFont(ctx, "900", bs);
@@ -4245,12 +4315,21 @@ function cardBracketByeBox(ctx, m, x, y, bw, bh) {
   ctx.textBaseline = "middle";
   ctx.fillText(badge, bx + bwid / 2, by + bhei / 2 + 1);
 
-  cardBracketDrawName(ctx, m.winner ? m.winner.name : "（空き）", x + 9, y + bh / 2,
-    bw - 18 - bwid - 10, bh / 2, "900", "#ffffff");
+  /* サムネ（不戦勝で勝ち上がる選手）を名前の左に。バッジは右端のまま */
+  var nameRight = x + 9 + (bw - 18 - bwid - 10);
+  var avSize = Math.max(14, Math.min(48, Math.round(bh * 0.5)));
+  var nameX = x + 9;
+  if (m.winner) {
+    cardDrawAvatar(ctx, m.winner, noImages ? null : cardFighterImg(imgs, m.winner),
+      x + 7, y + (bh - avSize) / 2, avSize, Math.max(1.5, Math.min(5, Math.round(avSize * 0.1))));
+    nameX = x + 7 + avSize + 7;
+  }
+  cardBracketDrawName(ctx, m.winner ? m.winner.name : "（空き）", nameX, y + bh / 2,
+    Math.max(24, nameRight - nameX), bh / 2, "900", "#ffffff");
 }
 
 /* ブラケットの試合箱（上段＝P1／下段＝P2。勝者は金枠＋太字、敗者は淡色） */
-function cardBracketMatchBox(ctx, m, x, y, bw, bh) {
+function cardBracketMatchBox(ctx, m, x, y, bw, bh, noImages, imgs) {
   var pad = 4;
   ctx.save();
   cardRoundRect(ctx, x, y, bw, bh, 10);
@@ -4262,7 +4341,7 @@ function cardBracketMatchBox(ctx, m, x, y, bw, bh) {
   ctx.restore();
 
   if (m.bye) {
-    cardBracketByeBox(ctx, m, x + pad, y + pad, bw - pad * 2, bh - pad * 2);
+    cardBracketByeBox(ctx, m, x + pad, y + pad, bw - pad * 2, bh - pad * 2, noImages, imgs);
     return;
   }
 
@@ -4291,8 +4370,19 @@ function cardBracketMatchBox(ctx, m, x, y, bw, bh) {
     var scoreText = (r.sc == null ? "" : String(r.sc));
     cardFont(ctx, "900", scoreSize);
     var sw = ctx.measureText(scoreText).width;
-    cardBracketDrawName(ctx, r.f ? r.f.name : "（空き）", x + pad + 9, ry + rh / 2,
-      bw - pad * 2 - 18 - sw - 8, rh, r.win ? "900" : "700",
+
+    /* サムネ：行の高さに合わせて自動調整（32人規模の低い行でも潰れない） */
+    var avSize = Math.max(14, Math.min(48, Math.round(rh * 0.74)));
+    var avLeft = x + pad + 7;
+    var nameX = x + pad + 9;
+    var nameRight = x + bw - pad - 9 - sw - 8;
+    if (r.f) {
+      cardDrawAvatar(ctx, r.f, noImages ? null : cardFighterImg(imgs, r.f),
+        avLeft, ry + (rh - avSize) / 2, avSize, Math.max(1.5, Math.min(5, Math.round(avSize * 0.1))));
+      nameX = avLeft + avSize + 7;
+    }
+    cardBracketDrawName(ctx, r.f ? r.f.name : "（空き）", nameX, ry + rh / 2,
+      Math.max(24, nameRight - nameX), rh, r.win ? "900" : "700",
       r.win ? "#ffffff" : "rgba(255,255,255,0.52)");
 
     cardFont(ctx, "900", scoreSize);
@@ -4332,7 +4422,7 @@ function cardBracketConnector(ctx, x1, y1, y2, mx, x2, yp, hot) {
 }
 
 /* 🏆 トーナメント表カード：ラウンドを横に並べ、優勝者を最後に大きく出す */
-function buildTournamentCard() {
+function buildTournamentCard(noImages, imgs) {
   var rounds = trn.rounds, R = rounds.length, n0 = rounds[0].length;
   var w = R >= 5 ? 1440 : (R === 4 ? 1200 : CARD_W);
   var gapX = 26;
@@ -4407,7 +4497,7 @@ function buildTournamentCard() {
     ctx.textBaseline = "alphabetic";
     ctx.fillText(roundNameOf(ri, R), x + colW / 2, top + 26);
     for (mi = 0; mi < rounds[ri].length; mi++) {
-      cardBracketMatchBox(ctx, rounds[ri][mi], x, centers[ri][mi] - boxH / 2, colW, boxH);
+      cardBracketMatchBox(ctx, rounds[ri][mi], x, centers[ri][mi] - boxH / 2, colW, boxH, noImages, imgs);
     }
   }
 
@@ -4435,16 +4525,55 @@ function buildTournamentCard() {
   ctx.fillText("🏆 優勝", w / 2, labelY);
 
   var nameTop = labelY + 18;
+  var nameBottom = nameTop + cf.lines.length * clh;
+
+  /* 優勝者のサムネ：名前の左の余白に置き、入らないときは「🏆 優勝」の左に小さく */
+  if (trn.champion) {
+    cardFont(ctx, "900", cf.size);
+    var maxNameW = 0, nl;
+    for (nl = 0; nl < cf.lines.length; nl++) maxNameW = Math.max(maxNameW, ctx.measureText(cf.lines[nl]).width);
+    var av = Math.min(120, Math.round(cf.lines.length * clh * 0.92), Math.round(champH * 0.5));
+    var room = (w / 2 - maxNameW / 2) - (champX + 16);
+    var ax, ay;
+    if (room >= av + 16) {
+      ax = w / 2 - maxNameW / 2 - 16 - av;
+      ay = nameTop + (cf.lines.length * clh) / 2 - av / 2;
+    } else {
+      av = Math.max(36, Math.min(64, Math.round(champH * 0.28)));
+      cardFont(ctx, "900", 30);
+      ax = w / 2 - ctx.measureText("🏆 優勝").width / 2 - 14 - av;
+      ay = labelY - av * 0.78;
+      if (ax < champX + 10) ax = 0;
+    }
+    if (ax > 0) {
+      cardDrawAvatar(ctx, trn.champion, noImages ? null : cardFighterImg(imgs, trn.champion),
+        ax, ay, av, Math.max(2, Math.min(6, Math.round(av * 0.06))));
+    }
+  }
+
   cardFont(ctx, "900", cf.size);
   ctx.fillStyle = "#17301f";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
   var base = nameTop + cf.size * 0.84;
   for (var i = 0; i < cf.lines.length; i++) ctx.fillText(cf.lines[i], w / 2, base + i * clh);
-  var nameBottom = nameTop + cf.lines.length * clh;
+
   if (trn.runnerUp) {
     var ru = "🥈 準優勝：" + trn.runnerUp.name;
     var rs = cardFitSize(ctx, ru, champW - 80, 30, 16, "800");
     cardFont(ctx, "800", rs);
+    var ruW = ctx.measureText(ru).width;
+    var ruAv = Math.max(18, Math.round(rs * 0.95));
+    var ruX = w / 2 - ruW / 2 - 12 - ruAv;
+    var ruY = nameBottom + 30 - rs * 0.8;
+    if (ruX >= champX + 10) {
+      cardDrawAvatar(ctx, trn.runnerUp, noImages ? null : cardFighterImg(imgs, trn.runnerUp),
+        ruX, ruY, ruAv, Math.max(2, Math.min(5, Math.round(ruAv * 0.08))));
+    }
+    cardFont(ctx, "800", rs);
     ctx.fillStyle = "rgba(42,30,4,0.88)";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
     ctx.fillText(ru, w / 2, nameBottom + 30);
   }
 
@@ -4459,8 +4588,16 @@ function openTournamentCard() {
   }
   showToast("📷 トーナメント表を作ってるよ…");
   var dk = trn.dateKey || jstDateKey();
-  showCardModal("blueska-wimbledon-" + dk + "-bracket.png", "トーナメント表", function (ratio) {
-    return cardRender(function () { return buildTournamentCard(); }, ratio);
+  var render = function (imgs) {
+    return function (ratio) {
+      return cardRender(function (noImages) { return buildTournamentCard(noImages, imgs); }, ratio);
+    };
+  };
+  /* 全員のサムネを先に読み込んでから描く（同じ選手は1回だけ取得） */
+  cardPreloadFighters(trn.players).then(function (imgs) {
+    showCardModal("blueska-wimbledon-" + dk + "-bracket.png", "トーナメント表", render(imgs));
+  }, function () {
+    showCardModal("blueska-wimbledon-" + dk + "-bracket.png", "トーナメント表", render(null));
   });
 }
 
