@@ -1495,6 +1495,7 @@
           <button type="button" class="btn-primary" id="tagTourOfficialBtn">📅 今日の公式ダブルストナメ</button>
           <button type="button" class="btn-accent" id="tagTourRandomBtn">🎲 ランダムダブルストナメ</button>
         </div>
+        <div class="hint" style="margin-top:8px;">2チーム以上で開始。参加チームは2のべき乗の枠（2・4・8・16）に収まるようにシードされ、<strong>不戦勝（シード）は1回戦だけ</strong>。2回戦からは全チームがガチンコ対戦になります。</div>
         <div class="tag-tour-rounds" id="tagTourRounds"></div>
         <div id="tagTourWinnerArea" style="display:none; margin-top:10px;"></div>
       </div>
@@ -6911,20 +6912,28 @@ function startTagTournament(mode) {
       var tmp = cur[i]; cur[i] = cur[j]; cur[j] = tmp;
     }
   }
+  /* 参加チーム数を2のべき乗（2/4/8/16…）のブラケットに収める。
+     足りない枠ぶんだけを1回戦の不戦勝（シード）にし、2回戦以降は必ずガチンコ対戦にする。
+     例：5チーム→8枠・不戦勝3（1回戦2チームが1試合＋3チームがシード）→2回戦は4チーム。 */
+  var bracketSize = 2;
+  while (bracketSize < cur.length) bracketSize *= 2;
+  var byes = bracketSize - cur.length;
+  var playSlots = cur.length - byes; /* 1回戦で実際に戦うチーム数（必ず偶数） */
   var rounds = [];
   var rNo = 1;
   while (cur.length > 1) {
     var next = [];
     var matches = [];
-    for (var k = 0; k < cur.length; k += 2) {
-      if (k + 1 >= cur.length) {
-        matches.push({ bye: true, teamA: cur[k], winner: cur[k] });
-        next.push(cur[k]);
-      } else {
-        var res = simTagMatch(cur[k], cur[k + 1], baseSeed + "|R" + rNo + "|M" + (k / 2));
-        matches.push(res);
-        next.push(res.winner);
-      }
+    /* 1回戦は playSlots チームだけ試合、残りは不戦勝。2回戦以降はチーム数が2のべき乗なので全員試合 */
+    var live = rNo === 1 ? playSlots : cur.length;
+    for (var k = 0; k < live; k += 2) {
+      var res = simTagMatch(cur[k], cur[k + 1], baseSeed + "|R" + rNo + "|M" + (k / 2));
+      matches.push(res);
+      next.push(res.winner);
+    }
+    for (var b = live; b < cur.length; b++) {
+      matches.push({ bye: true, teamA: cur[b], winner: cur[b] });
+      next.push(cur[b]);
     }
     rounds.push({ roundNo: rNo, matches: matches });
     cur = next;
