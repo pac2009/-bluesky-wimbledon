@@ -644,7 +644,7 @@
   .arena-box { min-width: 0; }
   .mode-tabs {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 4px;
     margin: 2px 0 12px;
     background: var(--surface);
@@ -680,7 +680,11 @@
   .mode-panel { min-width: 0; }
   .mode-panel[hidden] { display: none !important; }
 
-  /* 4タブ（⚔️1on1 / 🏆トーナメント / 📊リーグ / 🔥勝ち抜き）を320px幅でも1行に収める */
+  /* 5タブ（⚔️1on1 / 🤝ダブルス / 🏆トーナメント / 📊リーグ / 🔥勝ち抜き）。
+     狭い画面では5列だと「トーナメント」がはみ出すので3列（3＋2）に折る */
+  @media (max-width: 420px) {
+    .mode-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
   @media (max-width: 360px) {
     .mode-tab { padding: 6px 0; }
     .mode-tab .mt-ico { font-size: 0.98rem; }
