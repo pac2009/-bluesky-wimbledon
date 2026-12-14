@@ -2159,7 +2159,7 @@ $("registerBtn").addEventListener("click", function () {
   for (var i = 0; i < customFighters.length; i++) if (customFighters[i].id === draftFighter.id) { idx = i; break; }
   if (idx >= 0) customFighters.splice(idx, 1);
   customFighters.unshift(draftFighter);
-  if (customFighters.length > 20) customFighters = customFighters.slice(0, 20);
+  if (customFighters.length > 64) customFighters = customFighters.slice(0, 64);
 
   selectedP1Id = draftFighter.id;
   saveFighters();
@@ -2582,7 +2582,7 @@ function registerFromUri(uri, asP1) {
     for (var i = 0; i < customFighters.length; i++) if (customFighters[i].id === f.id) existing = customFighters[i];
     if (!existing) {
       customFighters.unshift(f);
-      if (customFighters.length > 20) customFighters = customFighters.slice(0, 20);
+      if (customFighters.length > 64) customFighters = customFighters.slice(0, 64);
       saveFighters();
     }
     if (asP1) selectedP1Id = f.id; else selectedP2Id = f.id;
@@ -2685,7 +2685,7 @@ function handleChallengeParam() {
     for (var i = 0; i < customFighters.length; i++) if (customFighters[i].id === f.id) exists = true;
     if (!exists) {
       customFighters.unshift(f);
-      if (customFighters.length > 20) customFighters = customFighters.slice(0, 20);
+      if (customFighters.length > 64) customFighters = customFighters.slice(0, 64);
       saveFighters();
     }
     selectedP2Id = f.id;
