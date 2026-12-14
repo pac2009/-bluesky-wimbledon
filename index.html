@@ -1144,7 +1144,7 @@
   .modal-actions > * { flex: 1 1 0; min-width: 0; }
   .card-shot-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .card-shot-row > * { flex: 1 1 auto; min-width: 0; }
-  /* ---- タッグ戦（叩き台） ---- */
+  /* ---- ダブルス戦（叩き台） ---- */
   .tag-teams-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1260,7 +1260,7 @@
     background: rgba(212, 175, 55, 0.12);
   }
 
-  /* ---- タッグ：選手チップのアイコン（Pages版は本物のアバターが出る） ---- */
+  /* ---- ダブルス：選手チップのアイコン（Pages版は本物のアバターが出る） ---- */
   .pick-av {
     flex: 0 0 auto;
     width: 22px;
@@ -1390,7 +1390,7 @@
 
     <div class="mode-tabs" role="tablist" aria-label="試合モード">
       <button type="button" class="mode-tab active" data-mode="duel" role="tab" aria-selected="true"><span class="mt-ico">⚔️</span><span class="mt-label">1on1対戦</span></button>
-      <button type="button" class="mode-tab" data-mode="tag" role="tab" aria-selected="false"><span class="mt-ico">🤝</span><span class="mt-label">タッグ</span></button>
+      <button type="button" class="mode-tab" data-mode="tag" role="tab" aria-selected="false"><span class="mt-ico">🤝</span><span class="mt-label">ダブルス</span></button>
       <button type="button" class="mode-tab" data-mode="tournament" role="tab" aria-selected="false"><span class="mt-ico">🏆</span><span class="mt-label">トーナメント</span></button>
       <button type="button" class="mode-tab" data-mode="league" role="tab" aria-selected="false"><span class="mt-ico">📊</span><span class="mt-label">リーグ戦</span></button>
       <button type="button" class="mode-tab" data-mode="arcade" role="tab" aria-selected="false"><span class="mt-ico">🔥</span><span class="mt-label">勝ち抜き</span></button>
@@ -1398,8 +1398,8 @@
 
 <div class="mode-panel" id="panel-tag" hidden>
       <div class="tag-subtabs">
-        <button type="button" class="tag-subtab on" id="tagSubDuelBtn">🤝 1対1タッグ戦</button>
-        <button type="button" class="tag-subtab" id="tagSubTourBtn">🏆 タッグトーナメント</button>
+        <button type="button" class="tag-subtab on" id="tagSubDuelBtn">🤝 1対1ダブルス戦</button>
+        <button type="button" class="tag-subtab" id="tagSubTourBtn">🏆 ダブルストーナメント</button>
       </div>
 
       <div id="tagSubDuel">
@@ -1409,7 +1409,7 @@
             <span>🟢 チームA（2人）</span>
             <span class="count-badge" id="tagACount">0/2</span>
           </div>
-          <input type="text" class="tag-name-input" id="tagANameInput" maxlength="24" placeholder="タッグ名（空ならペア名）">
+          <input type="text" class="tag-name-input" id="tagANameInput" maxlength="24" placeholder="チーム名（空ならペア名）">
           <div class="picker-grid" id="tagAPicker"></div>
         </div>
         <div class="tag-team-box team-b">
@@ -1417,7 +1417,7 @@
             <span>🔴 チームB（2人）</span>
             <span class="count-badge" id="tagBCount">0/2</span>
           </div>
-          <input type="text" class="tag-name-input" id="tagBNameInput" maxlength="24" placeholder="タッグ名（空ならペア名）">
+          <input type="text" class="tag-name-input" id="tagBNameInput" maxlength="24" placeholder="チーム名（空ならペア名）">
           <div class="picker-grid" id="tagBPicker"></div>
         </div>
       </div>
@@ -1452,16 +1452,16 @@
         </div>
       </div>
 
-      <div class="hint" id="tagOfficialLine">📅 今日の公式タッグ戦</div>
+      <div class="hint" id="tagOfficialLine">📅 今日の公式ダブルス戦</div>
 
       <div class="battle-controls">
-        <button class="btn-primary" id="tagStartOfficialBtn">📅 今日の公式タッグ戦</button>
-        <button class="btn-accent" id="tagRandomBtn">🎲 ランダムタッグ戦</button>
+        <button class="btn-primary" id="tagStartOfficialBtn">📅 今日の公式ダブルス戦</button>
+        <button class="btn-accent" id="tagRandomBtn">🎲 ランダムダブルス戦</button>
         <button class="btn-ghost" id="tagStepBtn">▶ 1球ずつ進める</button>
         <button class="btn-ghost" id="tagResetBtn" style="display:none;">リセット</button>
       </div>
 
-      <div class="match-note">🤝 <strong>タッグ戦ルール（叩き台）</strong>：2人の7点ステを合算（計14点）し、ペアの相性で <strong>3属性のうち1つが「⚡ COMBO ×2倍」</strong> に強化されます。三すくみ1回＝1セット、あいこはサドンデス、先に3セット取ったチームの勝利！</div>
+      <div class="match-note">🤝 <strong>ダブルス戦ルール（叩き台）</strong>：2人の7点ステを合算（計14点）し、ペアの相性で <strong>3属性のうち1つが「⚡ COMBO ×2倍」</strong> に強化されます。三すくみ1回＝1セット、あいこはサドンデス、先に3セット取ったチームの勝利！</div>
 
       <div class="log-list" id="tagBattleLog"></div>
       <div id="tagWinnerArea" style="display:none;"></div>
@@ -1471,6 +1471,7 @@
         <div class="picker-actions" style="flex-wrap:wrap; gap:6px; margin-bottom:8px;">
           <button type="button" class="btn-ghost btn-sm" id="tagTourAuto4Btn">🎲 おまかせ4チーム</button>
           <button type="button" class="btn-ghost btn-sm" id="tagTourAuto8Btn">🎲 おまかせ8チーム</button>
+          <button type="button" class="btn-ghost btn-sm" id="tagTourAuto16Btn">🎲 おまかせ16チーム</button>
           <button type="button" class="btn-ghost btn-sm" id="tagTourClearBtn">🗑️ クリア</button>
         </div>
         <div class="tag-team-box" style="margin-bottom:10px;">
@@ -1478,17 +1479,17 @@
             <span>👥 ペアを作って追加（2人選択）</span>
             <span class="count-badge" id="tagTourPickCount">0/2</span>
           </div>
-          <input type="text" class="tag-name-input" id="tagTourNameInput" maxlength="24" placeholder="タッグ名（空ならペア名）">
+          <input type="text" class="tag-name-input" id="tagTourNameInput" maxlength="24" placeholder="チーム名（空ならペア名）">
           <div class="picker-grid" id="tagTourPicker"></div>
           <div style="margin-top:8px;">
             <button type="button" class="btn-primary btn-sm" id="tagTourAddPairBtn" style="width:100%;">＋ このペアを出場チームに追加</button>
           </div>
         </div>
-        <div style="font-size:12px; font-weight:800; opacity:0.8;" id="tagTourCountLine">登録チーム：0 / 8（2〜8チームで開始）</div>
+        <div style="font-size:12px; font-weight:800; opacity:0.8;" id="tagTourCountLine">登録チーム：0 / 16（2〜16チームで開始）</div>
         <div class="tag-tour-teams" id="tagTourTeamList"></div>
         <div class="battle-controls" style="margin-top:8px;">
-          <button type="button" class="btn-primary" id="tagTourOfficialBtn">📅 今日の公式タッグトナメ</button>
-          <button type="button" class="btn-accent" id="tagTourRandomBtn">🎲 ランダムタッグトナメ</button>
+          <button type="button" class="btn-primary" id="tagTourOfficialBtn">📅 今日の公式ダブルストナメ</button>
+          <button type="button" class="btn-accent" id="tagTourRandomBtn">🎲 ランダムダブルストナメ</button>
         </div>
         <div class="tag-tour-rounds" id="tagTourRounds"></div>
         <div id="tagTourWinnerArea" style="display:none; margin-top:10px;"></div>
@@ -5404,7 +5405,7 @@ function setMode(mode) {
   if (mode === "tag") {
     renderTagPickers();
     renderTagHeader();
-    if (st) st.textContent = tagMatch ? (tagMatch.finished ? "🤝 タッグ戦終了" : "🤝 タッグ戦中") : "🤝 2人ずつ選んでタッグ戦";
+    if (st) st.textContent = tagMatch ? (tagMatch.finished ? "🤝 ダブルス戦終了" : "🤝 ダブルス戦中") : "🤝 2人ずつ選んでダブルス戦";
   } else if (mode === "tournament") {
     renderPicker("trn");
     if (st) st.textContent = trn ? "🏆 トーナメント結果" : "🏆 メンバーを選んで開催";
@@ -5500,7 +5501,7 @@ function initTournamentUI() {
 }
 
 /* =========================================================
-   🤝 タッグ戦（ダブルス）叩き台モジュール
+   🤝 ダブルス戦 叩き台モジュール
    ========================================================= */
 var tagTeamA = [];
 var tagTeamB = [];
@@ -6413,7 +6414,7 @@ function renderTagHeader() {
 
   $("tagAScore").textContent = tagMatch ? String(tagMatch.sA) : "0";
   $("tagBScore").textContent = tagMatch ? String(tagMatch.sB) : "0";
-  $("tagOfficialLine").textContent = "📅 " + dk + " 公式タッグ戦（JST 0時切替）";
+  $("tagOfficialLine").textContent = "📅 " + dk + " 公式ダブルス戦（JST 0時切替）";
 }
 
 function toggleTagPick(side, id) {
@@ -6572,8 +6573,8 @@ function tagShareText() {
   if (!tagMatch || !tagMatch.finished) return "";
   var winTeam = tagMatch.winner === 1 ? tagMatch.teamA : tagMatch.teamB;
   var lines = [
-    "🤝 ブルスカ・ウィンブルドン タッグ戦結果",
-    tagMatch.mode === "official" ? "📅 " + tagMatch.dateKey + " 公式タッグ戦" : "🎲 ランダムタッグ戦",
+    "🤝 ブルスカ・ウィンブルドン ダブルス戦結果",
+    tagMatch.mode === "official" ? "📅 " + tagMatch.dateKey + " 公式ダブルス戦" : "🎲 ランダムダブルス戦",
     "🏆 勝者：" + winTeam.name + "（⚡" + TAG_ATTR_META[winTeam.bonusKey].label + "×2）",
     "📊 セット：" + tagMatch.sA + " - " + tagMatch.sB + "（先に3セット）",
     "⚡ 決まり手奥義：" + genTagSpecialMove(winTeam),
@@ -6588,7 +6589,7 @@ function renderTagWinner() {
   if (!wa || !tagMatch) return;
   var winTeam = tagMatch.winner === 1 ? tagMatch.teamA : tagMatch.teamB;
   var winMove = genTagSpecialMove(winTeam);
-  var modeLine = tagMatch.mode === "official" ? "📅 " + tagMatch.dateKey + " 公式タッグ戦" : "🎲 ランダムタッグ戦";
+  var modeLine = tagMatch.mode === "official" ? "📅 " + tagMatch.dateKey + " 公式ダブルス戦" : "🎲 ランダムダブルス戦";
   var shareTxt = tagShareText();
 
   wa.innerHTML = "";
@@ -6614,7 +6615,7 @@ function renderTagWinner() {
 
 function openTagCard() {
   if (!tagMatch || !tagMatch.finished) return;
-  showToast("📷 タッグ結果カードを作ってるよ…");
+  showToast("📷 ダブルス結果カードを作ってるよ…");
   var tA = tagMatch.teamA, tB = tagMatch.teamB;
   var dk = tagMatch.dateKey || jstDateKey();
   var render = function (imgs) {
@@ -6628,9 +6629,9 @@ function openTagCard() {
     cardLoadImage(cardAvatarSrc(tB.f1)),
     cardLoadImage(cardAvatarSrc(tB.f2))
   ]).then(function (imgs) {
-    showCardModal("blueska-tag-" + dk + ".png", "タッグ戦の結果カード", render(imgs));
+    showCardModal("blueska-tag-" + dk + ".png", "ダブルス戦の結果カード", render(imgs));
   }, function () {
-    showCardModal("blueska-tag-" + dk + ".png", "タッグ戦の結果カード", render(null));
+    showCardModal("blueska-tag-" + dk + ".png", "ダブルス戦の結果カード", render(null));
   });
 }
 
@@ -6639,8 +6640,8 @@ function buildTagCard(noImages, imgs) {
   var c = cardNew(w, h), ctx = c.ctx;
   if (!ctx) return { canvas: c.canvas, ctx: ctx, w: w, h: h };
   cardPaintCourt(ctx, w, h);
-  cardHeader(ctx, w, "🤝 ブルスカ・タッグ戦",
-    tagMatch.mode === "official" ? "📅 " + tagMatch.dateKey + " 公式タッグ戦" : "🎲 ランダムタッグ戦");
+  cardHeader(ctx, w, "🤝 ブルスカ・ダブルス戦",
+    tagMatch.mode === "official" ? "📅 " + tagMatch.dateKey + " 公式ダブルス戦" : "🎲 ランダムダブルス戦");
 
   var drawTeam = function (team, cx, cy, isWin, i1, i2) {
     var img1 = (!noImages && imgs) ? imgs[i1] : null;
@@ -6715,7 +6716,7 @@ function setTagSubMode(sub) {
   }
 }
 
-/* タッグトナメ画面の中で「2人選んで1チーム」を作るピッカー */
+/* ダブルストナメ画面の中で「2人選んで1チーム」を作るピッカー */
 function renderTagTourPicker() {
   var el = $("tagTourPicker");
   var cnt = $("tagTourPickCount");
@@ -6774,7 +6775,7 @@ function toggleTagTourPick(id) {
 function renderTagTourTeams() {
   var el = $("tagTourTeamList");
   var cnt = $("tagTourCountLine");
-  if (cnt) cnt.textContent = "登録チーム：" + tagTourTeams.length + " / 8（2〜8チームで開始）";
+  if (cnt) cnt.textContent = "登録チーム：" + tagTourTeams.length + " / 16（2〜16チームで開始）";
   if (!el) return;
   el.innerHTML = "";
   if (!tagTourTeams.length) {
@@ -6841,8 +6842,8 @@ function tagTourAutoBuild(teamCount) {
 
 /* トナメ画面のピッカーで選んだ2人を1チームとして出場させる */
 function tagTourAddPickedPair() {
-  if (tagTourTeams.length >= 8) {
-    showToast("最大8チームまでだよ！");
+  if (tagTourTeams.length >= 16) {
+    showToast("最大16チームまでだよ！");
     return;
   }
   if (tagTourPick.length < 2) {
@@ -6928,7 +6929,7 @@ function startTagTournament(mode) {
   var totalR = rounds.length;
   for (var ri = 0; ri < totalR; ri++) {
     var rem = totalR - ri;
-    rounds[ri].label = rem === 1 ? "🏆 決勝" : (rem === 2 ? "準決勝" : "第" + (ri + 1) + "回戦");
+    rounds[ri].label = rem === 1 ? "🏆 決勝" : (rem === 2 ? "準決勝" : ((rem === 3 && totalR >= 4) ? "準々決勝" : "第" + (ri + 1) + "回戦"));
   }
   tagTourResult = {
     mode: mode, dateKey: dk, rounds: rounds,
@@ -6941,8 +6942,8 @@ function tagTourShareText() {
   if (!tagTourResult || !tagTourResult.champion) return "";
   var ch = tagTourResult.champion;
   var lines = [
-    "🤝 ブルスカ・ウィンブルドン タッグトーナメント結果",
-    tagTourResult.mode === "official" ? "📅 " + tagTourResult.dateKey + " 公式タッグトナメ" : "🎲 ランダムタッグトナメ",
+    "🤝 ブルスカ・ウィンブルドン ダブルストーナメント結果",
+    tagTourResult.mode === "official" ? "📅 " + tagTourResult.dateKey + " 公式ダブルストナメ" : "🎲 ランダムダブルストナメ",
     "参加" + tagTourTeams.length + "チーム",
     "🏆 優勝：" + ch.name + (ch.name === (ch.f1.name + " & " + ch.f2.name) ? "" : "（" + ch.f1.name + " & " + ch.f2.name + "）"),
     "⚡ 決まり手奥義：" + tagTourResult.champMove,
@@ -6990,7 +6991,7 @@ function renderTagTournament() {
   wEl.style.display = "block";
   wEl.innerHTML =
     '<div class="winner-banner">' +
-      '<div class="winner-mode">' + (tagTourResult.mode === "official" ? "📅 " + tagTourResult.dateKey + " 公式タッグトナメ" : "🎲 ランダムタッグトナメ") + '</div>' +
+      '<div class="winner-mode">' + (tagTourResult.mode === "official" ? "📅 " + tagTourResult.dateKey + " 公式ダブルストナメ" : "🎲 ランダムダブルストナメ") + '</div>' +
       '<div class="winner-title">🏆 優勝：' + escapeHtml(ch.name) + '</div>' +
       '<div class="winner-mode">' + escapeHtml(ch.f1.name + " & " + ch.f2.name) + ' · ⚡ ' + TAG_ATTR_META[ch.bonusKey].label + '×2 · 奥義：' + escapeHtml(tagTourResult.champMove) + '</div>' +
     '</div>' +
@@ -7009,7 +7010,7 @@ function renderTagTournament() {
 
 function openTagTourCard() {
   if (!tagTourResult || !tagTourResult.champion) return;
-  showToast("📷 タッグトナメ結果カードを作ってるよ…");
+  showToast("📷 ダブルストナメ結果カードを作ってるよ…");
   var ch = tagTourResult.champion;
   var dk = tagTourResult.dateKey || jstDateKey();
   var render = function (imgs) {
@@ -7021,9 +7022,9 @@ function openTagTourCard() {
     cardLoadImage(cardAvatarSrc(ch.f1)),
     cardLoadImage(cardAvatarSrc(ch.f2))
   ]).then(function (imgs) {
-    showCardModal("blueska-tag-tour-" + dk + ".png", "タッグトーナメント結果", render(imgs));
+    showCardModal("blueska-tag-tour-" + dk + ".png", "ダブルストーナメント結果", render(imgs));
   }, function () {
-    showCardModal("blueska-tag-tour-" + dk + ".png", "タッグトーナメント結果", render(null));
+    showCardModal("blueska-tag-tour-" + dk + ".png", "ダブルストーナメント結果", render(null));
   });
 }
 
@@ -7047,8 +7048,8 @@ function buildTagTourCard(noImages, imgs) {
   var c = cardNew(w, h), ctx = c.ctx;
   if (!ctx) return { canvas: c.canvas, ctx: ctx, w: w, h: h };
   cardPaintCourt(ctx, w, h);
-  cardHeader(ctx, w, "🏆 ブルスカ・タッグトナメ",
-    tagTourResult.mode === "official" ? "📅 " + tagTourResult.dateKey + " 公式タッグトナメ" : "🎲 ランダムタッグトナメ");
+  cardHeader(ctx, w, "🏆 ブルスカ・ダブルストナメ",
+    tagTourResult.mode === "official" ? "📅 " + tagTourResult.dateKey + " 公式ダブルストナメ" : "🎲 ランダムダブルストナメ");
 
   var ch = tagTourResult.champion;
   var avS = 140;
@@ -7110,6 +7111,7 @@ function initTagUI() {
   if ($("tagSubTourBtn")) $("tagSubTourBtn").addEventListener("click", function () { setTagSubMode("tour"); });
   if ($("tagTourAuto4Btn")) $("tagTourAuto4Btn").addEventListener("click", function () { tagTourAutoBuild(4); });
   if ($("tagTourAuto8Btn")) $("tagTourAuto8Btn").addEventListener("click", function () { tagTourAutoBuild(8); });
+  if ($("tagTourAuto16Btn")) $("tagTourAuto16Btn").addEventListener("click", function () { tagTourAutoBuild(16); });
   if ($("tagTourAddPairBtn")) $("tagTourAddPairBtn").addEventListener("click", tagTourAddPickedPair);
   if ($("tagTourClearBtn")) $("tagTourClearBtn").addEventListener("click", function () {
     tagTourTeams = [];
