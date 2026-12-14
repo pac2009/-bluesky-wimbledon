@@ -1469,11 +1469,20 @@
 
       <div id="tagSubTour" hidden>
         <div class="picker-actions" style="flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-          <button type="button" class="btn-ghost btn-sm" id="tagTourAuto4Btn">🎲 おまかせ4チーム（8人）</button>
-          <button type="button" class="btn-ghost btn-sm" id="tagTourAuto8Btn">🎲 おまかせ8チーム（16人）</button>
-          <button type="button" class="btn-ghost btn-sm" id="tagTourAddABtn">＋ チームAを登録</button>
-          <button type="button" class="btn-ghost btn-sm" id="tagTourAddBBtn">＋ チームBを登録</button>
+          <button type="button" class="btn-ghost btn-sm" id="tagTourAuto4Btn">🎲 おまかせ4チーム</button>
+          <button type="button" class="btn-ghost btn-sm" id="tagTourAuto8Btn">🎲 おまかせ8チーム</button>
           <button type="button" class="btn-ghost btn-sm" id="tagTourClearBtn">🗑️ クリア</button>
+        </div>
+        <div class="tag-team-box" style="margin-bottom:10px;">
+          <div class="tag-team-head">
+            <span>👥 ペアを作って追加（2人選択）</span>
+            <span class="count-badge" id="tagTourPickCount">0/2</span>
+          </div>
+          <input type="text" class="tag-name-input" id="tagTourNameInput" maxlength="24" placeholder="タッグ名（空ならペア名）">
+          <div class="picker-grid" id="tagTourPicker"></div>
+          <div style="margin-top:8px;">
+            <button type="button" class="btn-primary btn-sm" id="tagTourAddPairBtn" style="width:100%;">＋ このペアを出場チームに追加</button>
+          </div>
         </div>
         <div style="font-size:12px; font-weight:800; opacity:0.8;" id="tagTourCountLine">登録チーム：0 / 8（2〜8チームで開始）</div>
         <div class="tag-tour-teams" id="tagTourTeamList"></div>
@@ -2041,6 +2050,7 @@ function renderAll() {
   renderPicker("trn");
   renderPicker("lg");
   renderTagPickers();
+  renderTagTourPicker();
   renderTagHeader();
 }
 
@@ -6690,6 +6700,7 @@ function buildTagCard(noImages, imgs) {
 
 /* ---------- Tag Tournament ---------- */
 var tagTourTeams = [];
+var tagTourPick = [];
 var tagTourResult = null;
 
 function setTagSubMode(sub) {
@@ -6698,6 +6709,66 @@ function setTagSubMode(sub) {
   if ($("tagSubTour")) $("tagSubTour").hidden = !isTour;
   if ($("tagSubDuelBtn")) $("tagSubDuelBtn").classList.toggle("on", !isTour);
   if ($("tagSubTourBtn")) $("tagSubTourBtn").classList.toggle("on", isTour);
+  if (isTour) {
+    renderTagTourPicker();
+    renderTagTourTeams();
+  }
+}
+
+/* タッグトナメ画面の中で「2人選んで1チーム」を作るピッカー */
+function renderTagTourPicker() {
+  var el = $("tagTourPicker");
+  var cnt = $("tagTourPickCount");
+  if (!el) return;
+  var all = allFightersList();
+  var usedIds = {};
+  for (var t = 0; t < tagTourTeams.length; t++) {
+    usedIds[tagTourTeams[t].f1.id] = true;
+    usedIds[tagTourTeams[t].f2.id] = true;
+  }
+  /* 登録済みチームの選手・消えた選手は選択から外す */
+  tagTourPick = tagTourPick.filter(function (id) { return !usedIds[id] && !!findFighter(id); });
+  if (cnt) cnt.textContent = tagTourPick.length + "/2";
+  el.innerHTML = "";
+  for (var i = 0; i < all.length; i++) {
+    (function (f) {
+      var inPick = tagTourPick.indexOf(f.id) >= 0;
+      var inTeam = !!usedIds[f.id];
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pick-chip" + (inPick ? " on" : "");
+      btn.disabled = inTeam;
+      btn.style.opacity = inTeam ? "0.35" : "1";
+      btn.setAttribute("data-tourtagpick", "1");
+      btn.setAttribute("data-id", f.id);
+      btn.setAttribute("aria-pressed", inPick ? "true" : "false");
+      btn.setAttribute("title", f.name + "  🔥" + f.p + " / ⚡" + f.s + " / 🌀" + f.t);
+      var av = document.createElement("span");
+      av.className = "pick-av";
+      av.innerHTML = renderAvatarHtml(f);
+      var nm = document.createElement("span");
+      nm.textContent = f.name;
+      btn.appendChild(av);
+      btn.appendChild(nm);
+      btn.addEventListener("click", function () { toggleTagTourPick(f.id); });
+      el.appendChild(btn);
+    })(all[i]);
+  }
+}
+
+function toggleTagTourPick(id) {
+  if (id === undefined || id === null) return;
+  for (var t = 0; t < tagTourTeams.length; t++) {
+    if (tagTourTeams[t].f1.id === id || tagTourTeams[t].f2.id === id) return;
+  }
+  var idx = tagTourPick.indexOf(id);
+  if (idx >= 0) {
+    tagTourPick.splice(idx, 1);
+  } else {
+    if (tagTourPick.length >= 2) tagTourPick.shift();
+    tagTourPick.push(id);
+  }
+  renderTagTourPicker();
 }
 
 function renderTagTourTeams() {
@@ -6709,7 +6780,7 @@ function renderTagTourTeams() {
   if (!tagTourTeams.length) {
     var empty = document.createElement("div");
     empty.style.cssText = "font-size:12px; opacity:0.65; padding:8px 0;";
-    empty.textContent = "まだチームが登録されていません。「おまかせ」か「チームA/Bを登録」で追加してね。";
+    empty.textContent = "まだチームが登録されていません。上の「おまかせ」を押すか、2人選んで「＋ このペアを出場チームに追加」してね。";
     el.appendChild(empty);
     return;
   }
@@ -6734,6 +6805,7 @@ function renderTagTourTeams() {
       del.textContent = "×";
       del.addEventListener("click", function () {
         tagTourTeams.splice(idx, 1);
+        renderTagTourPicker();
         renderTagTourTeams();
       });
       row.appendChild(main);
@@ -6755,31 +6827,43 @@ function tagTourAutoBuild(teamCount) {
   }
   var dk = jstDateKey();
   tagTourTeams = [];
+  tagTourPick = [];
   for (var k = 0; k < teamCount; k++) {
     var f1 = all[k * 2], f2 = all[k * 2 + 1];
     var k1 = fighterSeedKey(f1), k2 = fighterSeedKey(f2);
     var pairKey = k1 < k2 ? (k1 + "+" + k2) : (k2 + "+" + k1);
     tagTourTeams.push(tagComboStat(f1, f2, "TAG|" + dk + "|" + pairKey + "|TT" + k));
   }
+  renderTagTourPicker();
   renderTagTourTeams();
   showToast(teamCount + "チームを自動編成したよ！");
 }
 
-function tagTourAddFromSide(side) {
+/* トナメ画面のピッカーで選んだ2人を1チームとして出場させる */
+function tagTourAddPickedPair() {
   if (tagTourTeams.length >= 8) {
     showToast("最大8チームまでだよ！");
     return;
   }
-  var arr = side === "A" ? tagTeamA : tagTeamB;
-  if (arr.length < 2) {
-    showToast("先に1対1タッグ画面でチーム" + side + "の2人を選んでね");
+  if (tagTourPick.length < 2) {
+    showToast("選手を2人選んでね！");
     return;
   }
-  var tm = tagBuildTeamPreview(arr, jstDateKey(), side);
-  if (!tm) return;
+  var f1 = findFighter(tagTourPick[0]), f2 = findFighter(tagTourPick[1]);
+  if (!f1 || !f2) return;
+  var dk = jstDateKey();
+  var k1 = fighterSeedKey(f1), k2 = fighterSeedKey(f2);
+  var pairKey = k1 < k2 ? (k1 + "+" + k2) : (k2 + "+" + k1);
+  var tm = tagComboStat(f1, f2, "TAG|" + dk + "|" + pairKey + "|TT" + tagTourTeams.length);
+  var inp = $("tagTourNameInput");
+  var customName = inp ? inp.value.trim() : "";
+  if (customName) tm.name = customName;
   tagTourTeams.push(tm);
+  tagTourPick = [];
+  if (inp) inp.value = "";
+  renderTagTourPicker();
   renderTagTourTeams();
-  showToast("「" + tm.name + "」を登録したよ！");
+  showToast("「" + tm.name + "」を追加したよ！");
 }
 
 function simTagMatch(tA, tB, seedBase) {
@@ -7026,17 +7110,19 @@ function initTagUI() {
   if ($("tagSubTourBtn")) $("tagSubTourBtn").addEventListener("click", function () { setTagSubMode("tour"); });
   if ($("tagTourAuto4Btn")) $("tagTourAuto4Btn").addEventListener("click", function () { tagTourAutoBuild(4); });
   if ($("tagTourAuto8Btn")) $("tagTourAuto8Btn").addEventListener("click", function () { tagTourAutoBuild(8); });
-  if ($("tagTourAddABtn")) $("tagTourAddABtn").addEventListener("click", function () { tagTourAddFromSide("A"); });
-  if ($("tagTourAddBBtn")) $("tagTourAddBBtn").addEventListener("click", function () { tagTourAddFromSide("B"); });
+  if ($("tagTourAddPairBtn")) $("tagTourAddPairBtn").addEventListener("click", tagTourAddPickedPair);
   if ($("tagTourClearBtn")) $("tagTourClearBtn").addEventListener("click", function () {
     tagTourTeams = [];
+    tagTourPick = [];
     tagTourResult = null;
+    renderTagTourPicker();
     renderTagTourTeams();
     if ($("tagTourRounds")) $("tagTourRounds").innerHTML = "";
     if ($("tagTourWinnerArea")) $("tagTourWinnerArea").style.display = "none";
   });
   if ($("tagTourOfficialBtn")) $("tagTourOfficialBtn").addEventListener("click", function () { startTagTournament("official"); });
   if ($("tagTourRandomBtn")) $("tagTourRandomBtn").addEventListener("click", function () { startTagTournament("random"); });
+  renderTagTourPicker();
   renderTagTourTeams();
 
   ["tagANameInput", "tagBNameInput"].forEach(function (inpId) {
