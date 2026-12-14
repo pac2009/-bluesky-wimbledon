@@ -1144,6 +1144,137 @@
   .modal-actions > * { flex: 1 1 0; min-width: 0; }
   .card-shot-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .card-shot-row > * { flex: 1 1 auto; min-width: 0; }
+  /* ---- タッグ戦（叩き台） ---- */
+  .tag-teams-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 560px) {
+    .tag-teams-grid { grid-template-columns: 1fr; }
+  }
+  .tag-team-box {
+    background: var(--surface-alt);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    min-width: 0;
+  }
+  .tag-team-box.team-a { border-color: rgba(27, 107, 58, 0.45); }
+  .tag-team-box.team-b { border-color: rgba(166, 75, 42, 0.45); }
+  .tag-team-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 900;
+    margin-bottom: 6px;
+  }
+  .tag-name-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 9px;
+    margin-bottom: 7px;
+    border-radius: 8px;
+    border: 1px solid rgba(128,128,128,0.28);
+    background: var(--card, #ffffff);
+    color: var(--fg, #111827);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .tag-name-input:focus { outline: 2px solid var(--accent, #16a34a); outline-offset: -1px; }
+  .tag-subtabs {
+    display: flex; gap: 6px; margin-bottom: 10px;
+  }
+  .tag-subtab {
+    flex: 1; padding: 8px 10px; border-radius: 10px;
+    border: 1px solid rgba(128,128,128,0.28);
+    background: var(--card, #ffffff); color: var(--fg, #111827);
+    font-size: 13px; font-weight: 800; cursor: pointer;
+  }
+  .tag-subtab.on {
+    background: var(--accent, #16a34a); color: #ffffff; border-color: transparent;
+  }
+  .tag-tour-teams { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+  .tag-tour-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; border-radius: 10px;
+    border: 1px solid rgba(128,128,128,0.22); background: var(--card, #ffffff);
+  }
+  .tag-tour-item-main { min-width: 0; flex: 1; }
+  .tag-tour-item-name { font-size: 13px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tag-tour-item-sub { font-size: 11px; opacity: 0.8; margin-top: 2px; }
+  .tag-tour-rounds { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .tag-tour-round {
+    padding: 10px; border-radius: 12px;
+    border: 1px solid rgba(128,128,128,0.22); background: var(--card, #ffffff);
+  }
+  .tag-tour-round-title { font-size: 12px; font-weight: 900; opacity: 0.75; margin-bottom: 6px; }
+  .tag-tour-match {
+    padding: 7px 9px; border-radius: 8px; margin-top: 5px;
+    background: rgba(128,128,128,0.08); font-size: 12px;
+  }
+  .tag-tour-match-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 800; }
+  .tag-tour-match-move { font-size: 11px; opacity: 0.85; margin-top: 3px; }
+  .tag-combo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: linear-gradient(135deg, #d4af37, #f5d76e);
+    color: #2c2000;
+    font-size: 0.68rem;
+    font-weight: 900;
+    padding: 2px 8px;
+    border-radius: 999px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.18);
+  }
+  .tag-pair-avatars {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 0;
+  }
+  .tag-pair-avatars .avatar {
+    width: 44px;
+    height: 44px;
+    font-size: 1.1rem;
+  }
+  .tag-pair-names {
+    font-size: 0.78rem;
+    font-weight: 800;
+    line-height: 1.25;
+    min-height: 2.1em;
+    text-align: center;
+  }
+  .tag-combo-line {
+    font-size: 0.68rem;
+    font-weight: 900;
+    color: #b47b00;
+    margin-top: 3px;
+    min-height: 1.2em;
+  }
+  .log-item.combo-hit {
+    border-left: 3px solid #d4af37;
+    background: rgba(212, 175, 55, 0.12);
+  }
+
+  /* ---- タッグ：選手チップのアイコン（Pages版は本物のアバターが出る） ---- */
+  .pick-av {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-alt);
+    font-size: 0.72rem;
+  }
+  .pick-av img, .pick-av svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pick-chip:disabled { cursor: default; }
 </style>
 </head>
 <body>
@@ -1259,9 +1390,100 @@
 
     <div class="mode-tabs" role="tablist" aria-label="試合モード">
       <button type="button" class="mode-tab active" data-mode="duel" role="tab" aria-selected="true"><span class="mt-ico">⚔️</span><span class="mt-label">1on1対戦</span></button>
+      <button type="button" class="mode-tab" data-mode="tag" role="tab" aria-selected="false"><span class="mt-ico">🤝</span><span class="mt-label">タッグ</span></button>
       <button type="button" class="mode-tab" data-mode="tournament" role="tab" aria-selected="false"><span class="mt-ico">🏆</span><span class="mt-label">トーナメント</span></button>
       <button type="button" class="mode-tab" data-mode="league" role="tab" aria-selected="false"><span class="mt-ico">📊</span><span class="mt-label">リーグ戦</span></button>
       <button type="button" class="mode-tab" data-mode="arcade" role="tab" aria-selected="false"><span class="mt-ico">🔥</span><span class="mt-label">勝ち抜き</span></button>
+    </div>
+
+<div class="mode-panel" id="panel-tag" hidden>
+      <div class="tag-subtabs">
+        <button type="button" class="tag-subtab on" id="tagSubDuelBtn">🤝 1対1タッグ戦</button>
+        <button type="button" class="tag-subtab" id="tagSubTourBtn">🏆 タッグトーナメント</button>
+      </div>
+
+      <div id="tagSubDuel">
+      <div class="tag-teams-grid">
+        <div class="tag-team-box team-a">
+          <div class="tag-team-head">
+            <span>🟢 チームA（2人）</span>
+            <span class="count-badge" id="tagACount">0/2</span>
+          </div>
+          <input type="text" class="tag-name-input" id="tagANameInput" maxlength="24" placeholder="タッグ名（空ならペア名）">
+          <div class="picker-grid" id="tagAPicker"></div>
+        </div>
+        <div class="tag-team-box team-b">
+          <div class="tag-team-head">
+            <span>🔴 チームB（2人）</span>
+            <span class="count-badge" id="tagBCount">0/2</span>
+          </div>
+          <input type="text" class="tag-name-input" id="tagBNameInput" maxlength="24" placeholder="タッグ名（空ならペア名）">
+          <div class="picker-grid" id="tagBPicker"></div>
+        </div>
+      </div>
+
+      <div class="picker-actions" style="margin-bottom:10px;">
+        <button type="button" class="btn-ghost btn-sm" id="tagShuffleBtn">🔀 ペアをランダム組替</button>
+      </div>
+
+      <div class="vs-header">
+        <div class="vs-side">
+          <div class="tag-pair-avatars">
+            <div class="avatar" id="tagA1Av"></div>
+            <div class="avatar" id="tagA2Av"></div>
+          </div>
+          <div class="tag-pair-names" id="tagANames">チームA 未選択</div>
+          <div class="vs-score" id="tagAScore">0</div>
+          <div class="hint" id="tagAMiniStats"></div>
+          <div class="tag-combo-line" id="tagAComboLine"></div>
+          <div class="vs-marks" id="tagAMarks"></div>
+        </div>
+        <div class="vs-badge">VS</div>
+        <div class="vs-side">
+          <div class="tag-pair-avatars">
+            <div class="avatar" id="tagB1Av"></div>
+            <div class="avatar" id="tagB2Av"></div>
+          </div>
+          <div class="tag-pair-names" id="tagBNames">チームB 未選択</div>
+          <div class="vs-score" id="tagBScore">0</div>
+          <div class="hint" id="tagBMiniStats"></div>
+          <div class="tag-combo-line" id="tagBComboLine"></div>
+          <div class="vs-marks" id="tagBMarks"></div>
+        </div>
+      </div>
+
+      <div class="hint" id="tagOfficialLine">📅 今日の公式タッグ戦</div>
+
+      <div class="battle-controls">
+        <button class="btn-primary" id="tagStartOfficialBtn">📅 今日の公式タッグ戦</button>
+        <button class="btn-accent" id="tagRandomBtn">🎲 ランダムタッグ戦</button>
+        <button class="btn-ghost" id="tagStepBtn">▶ 1球ずつ進める</button>
+        <button class="btn-ghost" id="tagResetBtn" style="display:none;">リセット</button>
+      </div>
+
+      <div class="match-note">🤝 <strong>タッグ戦ルール（叩き台）</strong>：2人の7点ステを合算（計14点）し、ペアの相性で <strong>3属性のうち1つが「⚡ COMBO ×2倍」</strong> に強化されます。三すくみ1回＝1セット、あいこはサドンデス、先に3セット取ったチームの勝利！</div>
+
+      <div class="log-list" id="tagBattleLog"></div>
+      <div id="tagWinnerArea" style="display:none;"></div>
+      </div>
+
+      <div id="tagSubTour" hidden>
+        <div class="picker-actions" style="flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+          <button type="button" class="btn-ghost btn-sm" id="tagTourAuto4Btn">🎲 おまかせ4チーム（8人）</button>
+          <button type="button" class="btn-ghost btn-sm" id="tagTourAuto8Btn">🎲 おまかせ8チーム（16人）</button>
+          <button type="button" class="btn-ghost btn-sm" id="tagTourAddABtn">＋ チームAを登録</button>
+          <button type="button" class="btn-ghost btn-sm" id="tagTourAddBBtn">＋ チームBを登録</button>
+          <button type="button" class="btn-ghost btn-sm" id="tagTourClearBtn">🗑️ クリア</button>
+        </div>
+        <div style="font-size:12px; font-weight:800; opacity:0.8;" id="tagTourCountLine">登録チーム：0 / 8（2〜8チームで開始）</div>
+        <div class="tag-tour-teams" id="tagTourTeamList"></div>
+        <div class="battle-controls" style="margin-top:8px;">
+          <button type="button" class="btn-primary" id="tagTourOfficialBtn">📅 今日の公式タッグトナメ</button>
+          <button type="button" class="btn-accent" id="tagTourRandomBtn">🎲 ランダムタッグトナメ</button>
+        </div>
+        <div class="tag-tour-rounds" id="tagTourRounds"></div>
+        <div id="tagTourWinnerArea" style="display:none; margin-top:10px;"></div>
+      </div>
     </div>
 
     <div class="mode-panel" id="panel-duel">
@@ -1818,6 +2040,8 @@ function renderAll() {
   renderArenaHeader();
   renderPicker("trn");
   renderPicker("lg");
+  renderTagPickers();
+  renderTagHeader();
 }
 
 /* ---------- Entry: image upload ---------- */
@@ -5149,9 +5373,10 @@ function showCardModal(filename, caption, render) {
 
 /* ========================= モード切替 ========================= */
 function setMode(mode) {
-  if (mode !== "duel" && mode !== "tournament" && mode !== "league" && mode !== "arcade") mode = "duel";
+  if (mode !== "tag" && mode !== "duel" && mode !== "tournament" && mode !== "league" && mode !== "arcade") mode = "duel";
   currentMode = mode;
   stopAuto();
+  tagStopAuto();
 
   var tabs = document.querySelectorAll(".mode-tab");
   for (var i = 0; i < tabs.length; i++) {
@@ -5159,14 +5384,18 @@ function setMode(mode) {
     if (on) tabs[i].classList.add("active"); else tabs[i].classList.remove("active");
     tabs[i].setAttribute("aria-selected", on ? "true" : "false");
   }
-  var ids = { duel: "panel-duel", tournament: "panel-tournament", league: "panel-league", arcade: "panel-arcade" };
+  var ids = { tag: "panel-tag", duel: "panel-duel", tournament: "panel-tournament", league: "panel-league", arcade: "panel-arcade" };
   for (var k in ids) {
     if (!hasOwn(ids, k)) continue;
     var el = $(ids[k]);
     if (el) el.hidden = (k !== mode);
   }
   var st = $("matchStatus");
-  if (mode === "tournament") {
+  if (mode === "tag") {
+    renderTagPickers();
+    renderTagHeader();
+    if (st) st.textContent = tagMatch ? (tagMatch.finished ? "🤝 タッグ戦終了" : "🤝 タッグ戦中") : "🤝 2人ずつ選んでタッグ戦";
+  } else if (mode === "tournament") {
     renderPicker("trn");
     if (st) st.textContent = trn ? "🏆 トーナメント結果" : "🏆 メンバーを選んで開催";
   } else if (mode === "league") {
@@ -5260,9 +5489,1582 @@ function initTournamentUI() {
   setArcKind("order");
 }
 
+/* =========================================================
+   🤝 タッグ戦（ダブルス）叩き台モジュール
+   ========================================================= */
+var tagTeamA = [];
+var tagTeamB = [];
+var tagMatch = null;
+var tagAutoTimer = null;
+
+var TAG_ATTR_META = {
+  power: { label: "🔥 パワー", short: "P" },
+  speed: { label: "⚡ スピード", short: "S" },
+  tech:  { label: "🌀 テクニック", short: "T" }
+};
+
+var CHUNI_DICT = {
+  "power": {
+    "adj": [
+      {
+        "k": "深紅の",
+        "r": "クリムゾン・",
+        "tag": "crimson"
+      },
+      {
+        "k": "紅蓮の",
+        "r": "スカーレット・",
+        "tag": "fire"
+      },
+      {
+        "k": "黙示録の",
+        "r": "アポカリプス・",
+        "tag": "end"
+      },
+      {
+        "k": "獄炎の",
+        "r": "インフェルノ・",
+        "tag": "fire"
+      },
+      {
+        "k": "鋼鉄の",
+        "r": "アイアン・",
+        "tag": "metal"
+      },
+      {
+        "k": "覇王の",
+        "r": "タイラント・",
+        "tag": "king"
+      },
+      {
+        "k": "煉獄の",
+        "r": "プルガトリオ・",
+        "tag": "fire"
+      },
+      {
+        "k": "終末の",
+        "r": "ドゥームズデイ・",
+        "tag": "end"
+      },
+      {
+        "k": "漆黒の",
+        "r": "シュヴァルツ・",
+        "tag": "dark"
+      },
+      {
+        "k": "堕天の",
+        "r": "フォールン・",
+        "tag": "dark"
+      },
+      {
+        "k": "天魔の",
+        "r": "ディアボロス・",
+        "tag": "demon"
+      },
+      {
+        "k": "聖域の",
+        "r": "サンクチュアリ・",
+        "tag": "holy"
+      },
+      {
+        "k": "神罰の",
+        "r": "ディバイン・",
+        "tag": "holy"
+      },
+      {
+        "k": "灼熱の",
+        "r": "ブレイジング・",
+        "tag": "fire"
+      },
+      {
+        "k": "暗黒の",
+        "r": "ダークネス・",
+        "tag": "dark"
+      },
+      {
+        "k": "狂乱の",
+        "r": "バーサーク・",
+        "tag": "rage"
+      },
+      {
+        "k": "破壊の",
+        "r": "デストロイ・",
+        "tag": "break"
+      },
+      {
+        "k": "滅界の",
+        "r": "ワールドエンド・",
+        "tag": "end"
+      },
+      {
+        "k": "巨神の",
+        "r": "タイタニック・",
+        "tag": "titan"
+      },
+      {
+        "k": "鮮血の",
+        "r": "ブラッディ・",
+        "tag": "blood"
+      },
+      {
+        "k": "叛逆の",
+        "r": "リベリオン・",
+        "tag": "rebel"
+      },
+      {
+        "k": "究極の",
+        "r": "アルティメット・",
+        "tag": "ult"
+      }
+    ],
+    "noun": [
+      {
+        "k": "斬撃",
+        "r": "オーバーキル",
+        "tag": "slash"
+      },
+      {
+        "k": "鉄槌",
+        "r": "ハンマー",
+        "tag": "metal"
+      },
+      {
+        "k": "覇王拳",
+        "r": "タイラント",
+        "tag": "king"
+      },
+      {
+        "k": "破砕拳",
+        "r": "デストラクション",
+        "tag": "break"
+      },
+      {
+        "k": "爆砕掌",
+        "r": "カタストロフ",
+        "tag": "end"
+      },
+      {
+        "k": "断罪",
+        "r": "ジャッジメント",
+        "tag": "judge"
+      },
+      {
+        "k": "殲滅砲",
+        "r": "ジェノサイド",
+        "tag": "beam"
+      },
+      {
+        "k": "処刑",
+        "r": "エクスキューション",
+        "tag": "exec"
+      },
+      {
+        "k": "龍殺剣",
+        "r": "ドラゴンスレイヤー",
+        "tag": "dragon"
+      },
+      {
+        "k": "神槍",
+        "r": "グングニル",
+        "tag": "spear"
+      },
+      {
+        "k": "業火弾",
+        "r": "メギドフレア",
+        "tag": "fire"
+      },
+      {
+        "k": "皇剣",
+        "r": "エクスカリバー",
+        "tag": "sword"
+      },
+      {
+        "k": "落星撃",
+        "r": "メテオストライク",
+        "tag": "star"
+      },
+      {
+        "k": "爆炎波",
+        "r": "プロミネンス",
+        "tag": "fire"
+      },
+      {
+        "k": "業火召喚",
+        "r": "イフリート",
+        "tag": "fire"
+      },
+      {
+        "k": "聖十字",
+        "r": "ホーリークロス",
+        "tag": "holy"
+      },
+      {
+        "k": "天罰",
+        "r": "セイクリッド",
+        "tag": "holy"
+      },
+      {
+        "k": "断頭斧",
+        "r": "ギロチン",
+        "tag": "exec"
+      },
+      {
+        "k": "剛掌波",
+        "r": "ショックウェーブ",
+        "tag": "wave"
+      },
+      {
+        "k": "太陽砲",
+        "r": "ソーラーフレア",
+        "tag": "sun"
+      },
+      {
+        "k": "砕星槌",
+        "r": "スターブレイカー",
+        "tag": "break"
+      },
+      {
+        "k": "抹消剣",
+        "r": "イレイザー",
+        "tag": "erase"
+      },
+      {
+        "k": "蹂躙撃",
+        "r": "オンスロート",
+        "tag": "rage"
+      },
+      {
+        "k": "魔神拳",
+        "r": "デモンズフィスト",
+        "tag": "demon"
+      },
+      {
+        "k": "地獄火",
+        "r": "ヘルファイア",
+        "tag": "fire"
+      },
+      {
+        "k": "粉砕撃",
+        "r": "スマッシャー",
+        "tag": "break"
+      },
+      {
+        "k": "崩山撃",
+        "r": "アバランシェ",
+        "tag": "quake"
+      }
+    ],
+    "fixed": [
+      "『天魔覆滅剣《ディアボロス・ブレイド》』",
+      "『神罰降臨砲《ラグナロク・バスター》』",
+      "『紅蓮業火拳《インフェルノ・インパクト》』",
+      "『覇王剛衝波《タイラント・インパクト》』",
+      "『天地創世撃《ジェネシス・クラッシュ》』"
+    ]
+  },
+  "speed": {
+    "adj": [
+      {
+        "k": "蒼穹の",
+        "r": "アズール・",
+        "tag": "sky"
+      },
+      {
+        "k": "音速の",
+        "r": "ソニック・",
+        "tag": "sonic"
+      },
+      {
+        "k": "閃光の",
+        "r": "フラッシュ・",
+        "tag": "flash"
+      },
+      {
+        "k": "零式の",
+        "r": "ゼロ・",
+        "tag": "zero"
+      },
+      {
+        "k": "白夜の",
+        "r": "ミッドナイト・",
+        "tag": "night"
+      },
+      {
+        "k": "刹那の",
+        "r": "モーメント・",
+        "tag": "moment"
+      },
+      {
+        "k": "流星の",
+        "r": "メテオ・",
+        "tag": "star"
+      },
+      {
+        "k": "銀翼の",
+        "r": "シルバー・",
+        "tag": "wing"
+      },
+      {
+        "k": "天翔の",
+        "r": "セラフィム・",
+        "tag": "angel"
+      },
+      {
+        "k": "雷鳴の",
+        "r": "ブリッツ・",
+        "tag": "thunder"
+      },
+      {
+        "k": "聖光の",
+        "r": "ホーリー・",
+        "tag": "holy"
+      },
+      {
+        "k": "熾天使の",
+        "r": "セラフ・",
+        "tag": "angel"
+      },
+      {
+        "k": "超光の",
+        "r": "ハイパー・",
+        "tag": "hyper"
+      },
+      {
+        "k": "加速の",
+        "r": "アクセル・",
+        "tag": "accel"
+      },
+      {
+        "k": "絶影の",
+        "r": "ファントム・",
+        "tag": "phantom"
+      },
+      {
+        "k": "無限の",
+        "r": "インフィニティ・",
+        "tag": "inf"
+      },
+      {
+        "k": "極限の",
+        "r": "エクストリーム・",
+        "tag": "ext"
+      },
+      {
+        "k": "雷光の",
+        "r": "ライトニング・",
+        "tag": "thunder"
+      },
+      {
+        "k": "無音の",
+        "r": "サイレント・",
+        "tag": "silent"
+      },
+      {
+        "k": "残像の",
+        "r": "ミラージュ・",
+        "tag": "mirage"
+      },
+      {
+        "k": "致命の",
+        "r": "クリティカル・",
+        "tag": "crit"
+      }
+    ],
+    "noun": [
+      {
+        "k": "一閃",
+        "r": "スラッシュ",
+        "tag": "slash"
+      },
+      {
+        "k": "連撃拳",
+        "r": "オーバードライブ",
+        "tag": "combo"
+      },
+      {
+        "k": "龍牙拳",
+        "r": "ドラゴンファング",
+        "tag": "dragon"
+      },
+      {
+        "k": "穿孔槍",
+        "r": "ピアッサー",
+        "tag": "pierce"
+      },
+      {
+        "k": "双刃",
+        "r": "ツインエッジ",
+        "tag": "blade"
+      },
+      {
+        "k": "瞬殺",
+        "r": "ラピッドキル",
+        "tag": "crit"
+      },
+      {
+        "k": "迅雷撃",
+        "r": "ボルト",
+        "tag": "thunder"
+      },
+      {
+        "k": "瞬天撃",
+        "r": "アクセルドライブ",
+        "tag": "accel"
+      },
+      {
+        "k": "光翼斬",
+        "r": "ヴァルキリー",
+        "tag": "wing"
+      },
+      {
+        "k": "聖光閃",
+        "r": "ホーリーレイ",
+        "tag": "holy"
+      },
+      {
+        "k": "暴風撃",
+        "r": "サイクロン",
+        "tag": "wind"
+      },
+      {
+        "k": "聖翼閃",
+        "r": "ホーリーフェザー",
+        "tag": "holy"
+      },
+      {
+        "k": "天使光臨",
+        "r": "セラフディセント",
+        "tag": "angel"
+      },
+      {
+        "k": "烈風斬",
+        "r": "テンペスト",
+        "tag": "wind"
+      },
+      {
+        "k": "虚空斬",
+        "r": "ヴォイドスラッシュ",
+        "tag": "void"
+      },
+      {
+        "k": "音速破",
+        "r": "ソニックブーム",
+        "tag": "sonic"
+      },
+      {
+        "k": "絶命閃",
+        "r": "デスフラッシュ",
+        "tag": "flash"
+      },
+      {
+        "k": "斬撃嵐",
+        "r": "ブレードストーム",
+        "tag": "blade"
+      },
+      {
+        "k": "限界突破",
+        "r": "リミットブレイク",
+        "tag": "ext"
+      },
+      {
+        "k": "星屑弾",
+        "r": "スターダスト",
+        "tag": "star"
+      },
+      {
+        "k": "紫電閃",
+        "r": "サンダーボルト",
+        "tag": "thunder"
+      },
+      {
+        "k": "光線刃",
+        "r": "レーザー",
+        "tag": "laser"
+      },
+      {
+        "k": "裂空刃",
+        "r": "スカイリッパー",
+        "tag": "sky"
+      }
+    ],
+    "fixed": [
+      "『零式刹那斬《ゼロ・アクセル》』",
+      "『神速次元閃《ハイパー・ディメンション》』",
+      "『紫電一閃拳《ライトニング・ラッシュ》』",
+      "『蒼穹流星群《アズール・スターダスト》』",
+      "『天使光臨《セラフィム・アドベント》』",
+      "『九次元崩壊《ディメンジョン・コラプス》』"
+    ]
+  },
+  "tech": {
+    "adj": [
+      {
+        "k": "虚無の",
+        "r": "ヴォイド・",
+        "tag": "void"
+      },
+      {
+        "k": "星幽の",
+        "r": "アストラル・",
+        "tag": "astral"
+      },
+      {
+        "k": "鏡写の",
+        "r": "ミラー・",
+        "tag": "mirror"
+      },
+      {
+        "k": "冥府の",
+        "r": "ハデス・",
+        "tag": "hades"
+      },
+      {
+        "k": "月影の",
+        "r": "ルナティック・",
+        "tag": "moon"
+      },
+      {
+        "k": "黄昏の",
+        "r": "トワイライト・",
+        "tag": "twilight"
+      },
+      {
+        "k": "異界の",
+        "r": "アナザー・",
+        "tag": "another"
+      },
+      {
+        "k": "星辰の",
+        "r": "ステラ・",
+        "tag": "star"
+      },
+      {
+        "k": "聖なる",
+        "r": "セイント・",
+        "tag": "holy"
+      },
+      {
+        "k": "神託の",
+        "r": "オラクル・",
+        "tag": "oracle"
+      },
+      {
+        "k": "夢幻の",
+        "r": "ファンタズマル・",
+        "tag": "dream"
+      },
+      {
+        "k": "万象の",
+        "r": "アカシック・",
+        "tag": "akashic"
+      },
+      {
+        "k": "絶対の",
+        "r": "アブソリュート・",
+        "tag": "abs"
+      },
+      {
+        "k": "混沌の",
+        "r": "カオティック・",
+        "tag": "chaos"
+      },
+      {
+        "k": "禁断の",
+        "r": "フォービドゥン・",
+        "tag": "forbid"
+      },
+      {
+        "k": "深淵の",
+        "r": "アビサル・",
+        "tag": "abyss"
+      },
+      {
+        "k": "永遠の",
+        "r": "エターナル・",
+        "tag": "eternal"
+      },
+      {
+        "k": "呪詛の",
+        "r": "カース・",
+        "tag": "curse"
+      },
+      {
+        "k": "終極の",
+        "r": "オメガ・",
+        "tag": "omega"
+      }
+    ],
+    "noun": [
+      {
+        "k": "螺旋槍",
+        "r": "スパイラル",
+        "tag": "spiral"
+      },
+      {
+        "k": "鎮魂砲",
+        "r": "レクイエム",
+        "tag": "requiem"
+      },
+      {
+        "k": "魔導弾",
+        "r": "アルカナ",
+        "tag": "magic"
+      },
+      {
+        "k": "聖詠唱",
+        "r": "ホーリーアリア",
+        "tag": "holy"
+      },
+      {
+        "k": "神罰",
+        "r": "セイクリッド",
+        "tag": "holy"
+      },
+      {
+        "k": "福音砲",
+        "r": "ゴスペル",
+        "tag": "holy"
+      },
+      {
+        "k": "凍零砲",
+        "r": "コキュートス",
+        "tag": "ice"
+      },
+      {
+        "k": "呪縛鎖",
+        "r": "バインド",
+        "tag": "curse"
+      },
+      {
+        "k": "封魔弾",
+        "r": "シールショット",
+        "tag": "seal"
+      },
+      {
+        "k": "影縛針",
+        "r": "シャドウ",
+        "tag": "shadow"
+      },
+      {
+        "k": "次元斬",
+        "r": "ディメンション",
+        "tag": "dim"
+      },
+      {
+        "k": "蛇咬撃",
+        "r": "ウロボロス",
+        "tag": "eternal"
+      },
+      {
+        "k": "月蝕砲",
+        "r": "イクリプス",
+        "tag": "moon"
+      },
+      {
+        "k": "重力獄",
+        "r": "ブラックホール",
+        "tag": "gravity"
+      },
+      {
+        "k": "時空呪",
+        "r": "クロノス",
+        "tag": "time"
+      },
+      {
+        "k": "死神鎌",
+        "r": "デスサイズ",
+        "tag": "death"
+      },
+      {
+        "k": "空間歪曲",
+        "r": "ディストーション",
+        "tag": "dim"
+      },
+      {
+        "k": "傀儡糸",
+        "r": "マリオネット",
+        "tag": "puppet"
+      },
+      {
+        "k": "魂魄奪",
+        "r": "ソウルイーター",
+        "tag": "soul"
+      },
+      {
+        "k": "原子分解",
+        "r": "ディスインテグレート",
+        "tag": "atom"
+      },
+      {
+        "k": "鏡面反射",
+        "r": "リフレクション",
+        "tag": "mirror"
+      },
+      {
+        "k": "権限",
+        "r": "パーミッション",
+        "tag": "perm"
+      },
+      {
+        "k": "逆説",
+        "r": "パラドックス",
+        "tag": "para"
+      },
+      {
+        "k": "重力波",
+        "r": "グラビティ",
+        "tag": "gravity"
+      },
+      {
+        "k": "反撃",
+        "r": "カウンター",
+        "tag": "counter"
+      }
+    ],
+    "fixed": [
+      "『万象凍零砲《コキュートス・ゼロ》』",
+      "『永劫回帰斬《エターナル・スラッシュ》』",
+      "『星屑魔導砲《スターダスト・マギカ》』",
+      "『虚無星幽破《ヴォイド・アストラル》』",
+      "『特異点収縮《ビッグ・クランチ》』"
+    ]
+  }
+};
+
+function genSpecialMove(f) {
+  if (!f) return "『無銘の一撃《ノーネーム》』";
+  var dom = "power";
+  if (f.s >= f.p && f.s >= f.t) dom = "speed";
+  else if (f.t >= f.p && f.t >= f.s) dom = "tech";
+  var d = CHUNI_DICT[dom];
+  var h = fnv1a("CHUNI4|" + fighterSeedKey(f));
+  if ((h % 6) === 0 && d.fixed && d.fixed.length) {
+    return d.fixed[(h >>> 3) % d.fixed.length];
+  }
+  var a = d.adj[h % d.adj.length];
+  var nIdx = (h >>> 5) % d.noun.length;
+  var n = d.noun[nIdx];
+  if (a.tag === n.tag) {
+    n = d.noun[(nIdx + 1) % d.noun.length];
+  }
+  return "『" + a.k + n.k + "《" + a.r + n.r + "》』";
+}
+
+function genTagSpecialMove(team) {
+  if (!team || !team.f1 || !team.f2) return "『無銘の一撃《ノーネーム》』";
+  var dom = team.bonusKey || "power";
+  var d = CHUNI_DICT[dom] || CHUNI_DICT.power;
+  var k1 = fighterSeedKey(team.f1), k2 = fighterSeedKey(team.f2);
+  var pair = k1 < k2 ? (k1 + "+" + k2) : (k2 + "+" + k1);
+  var h = fnv1a("CHUNI_TAG|" + dom + "|" + pair);
+  if ((h % 6) === 0 && d.fixed && d.fixed.length) {
+    return d.fixed[(h >>> 3) % d.fixed.length];
+  }
+  var a = d.adj[h % d.adj.length];
+  var nIdx = (h >>> 5) % d.noun.length;
+  var n = d.noun[nIdx];
+  if (a.tag === n.tag) {
+    n = d.noun[(nIdx + 1) % d.noun.length];
+  }
+  return "『" + a.k + n.k + "《" + a.r + n.r + "》』";
+}
+
+function tagStopAuto() {
+  if (tagAutoTimer) { clearTimeout(tagAutoTimer); tagAutoTimer = null; }
+}
+
+function tagEnsureDefaults() {
+  var all = allFightersList();
+  var ids = {};
+  for (var i = 0; i < all.length; i++) ids[all[i].id] = all[i];
+  tagTeamA = tagTeamA.filter(function (id) { return !!ids[id]; });
+  tagTeamB = tagTeamB.filter(function (id) { return !!ids[id] && tagTeamA.indexOf(id) < 0; });
+  for (var j = 0; j < all.length && tagTeamA.length < 2; j++) {
+    if (tagTeamA.indexOf(all[j].id) < 0 && tagTeamB.indexOf(all[j].id) < 0) tagTeamA.push(all[j].id);
+  }
+  for (var k = 0; k < all.length && tagTeamB.length < 2; k++) {
+    if (tagTeamA.indexOf(all[k].id) < 0 && tagTeamB.indexOf(all[k].id) < 0) tagTeamB.push(all[k].id);
+  }
+}
+
+function tagComboStat(f1, f2, seedStr) {
+  var h = fnv1a(String(seedStr));
+  var keys = ["power", "speed", "tech"];
+  var bonusKey = keys[h % 3];
+  var baseP = f1.p + f2.p;
+  var baseS = f1.s + f2.s;
+  var baseT = f1.t + f2.t;
+  var p = bonusKey === "power" ? baseP * 2 : baseP;
+  var s = bonusKey === "speed" ? baseS * 2 : baseS;
+  var t = bonusKey === "tech"  ? baseT * 2 : baseT;
+  return {
+    f1: f1, f2: f2,
+    name: f1.name + " & " + f2.name,
+    baseP: baseP, baseS: baseS, baseT: baseT,
+    p: p, s: s, t: t,
+    total: p + s + t,
+    bonusKey: bonusKey
+  };
+}
+
+function tagRollMove(teamStat, r01) {
+  var total = teamStat.p + teamStat.s + teamStat.t;
+  var roll = Math.floor(r01 * total);
+  if (roll < 0) roll = 0;
+  if (roll >= total) roll = total - 1;
+  if (roll < teamStat.p) return "power";
+  if (roll < teamStat.p + teamStat.s) return "speed";
+  return "tech";
+}
+
+function tagBuildTeamPreview(ids, dateKey, tagSide) {
+  if (ids.length < 2) return null;
+  var f1 = findFighter(ids[0]), f2 = findFighter(ids[1]);
+  if (!f1 || !f2) return null;
+  var k1 = fighterSeedKey(f1), k2 = fighterSeedKey(f2);
+  var pairKey = k1 < k2 ? (k1 + "+" + k2) : (k2 + "+" + k1);
+  var stat = tagComboStat(f1, f2, "TAG|" + dateKey + "|" + pairKey + "|" + tagSide);
+  var inp = $(tagSide === "A" ? "tagANameInput" : "tagBNameInput");
+  var customName = inp ? inp.value.trim() : "";
+  if (customName) stat.name = customName;
+  return stat;
+}
+
+function tagSetAvatarEl(el, f) {
+  if (!el) return;
+  el.innerHTML = "";
+  if (!f) { el.textContent = "？"; return; }
+  el.innerHTML = renderAvatarHtml(f);
+}
+
+function renderTagPickers() {
+  tagEnsureDefaults();
+  var all = allFightersList();
+  var renderSide = function (elId, cntId, myArr, otherArr, side) {
+    var el = $(elId), cnt = $(cntId);
+    if (!el) return;
+    if (cnt) cnt.textContent = myArr.length + "/2";
+    el.innerHTML = "";
+    for (var i = 0; i < all.length; i++) {
+      var f = all[i];
+      var inMe = myArr.indexOf(f.id) >= 0;
+      var inOther = otherArr.indexOf(f.id) >= 0;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pick-chip" + (inMe ? " on" : "");
+      btn.disabled = inOther;
+      btn.style.opacity = inOther ? "0.35" : "1";
+      btn.setAttribute("data-tagpick", side);
+      btn.setAttribute("data-id", f.id);
+      var av = document.createElement("span");
+      av.className = "pick-av";
+      av.innerHTML = renderAvatarHtml(f);
+      var nm = document.createElement("span");
+      nm.textContent = f.name;
+      btn.appendChild(av);
+      btn.appendChild(nm);
+      el.appendChild(btn);
+    }
+  };
+  renderSide("tagAPicker", "tagACount", tagTeamA, tagTeamB, "A");
+  renderSide("tagBPicker", "tagBCount", tagTeamB, tagTeamA, "B");
+}
+
+function renderTagHeader() {
+  var dk = jstDateKey();
+  var tA = tagMatch ? tagMatch.teamA : tagBuildTeamPreview(tagTeamA, dk, "A");
+  var tB = tagMatch ? tagMatch.teamB : tagBuildTeamPreview(tagTeamB, dk, "B");
+
+  if (tA) {
+    tagSetAvatarEl($("tagA1Av"), tA.f1);
+    tagSetAvatarEl($("tagA2Av"), tA.f2);
+    $("tagANames").textContent = tA.name;
+    $("tagAMiniStats").textContent = "P" + tA.p + " · S" + tA.s + " · T" + tA.t;
+    $("tagAComboLine").textContent = "⚡ COMBO!! " + TAG_ATTR_META[tA.bonusKey].label + " ×2 · 奥義 " + genTagSpecialMove(tA);
+  } else {
+    tagSetAvatarEl($("tagA1Av"), null); tagSetAvatarEl($("tagA2Av"), null);
+    $("tagANames").textContent = "チームA（2人選択）";
+    $("tagAMiniStats").textContent = "";
+    $("tagAComboLine").textContent = "";
+  }
+
+  if (tB) {
+    tagSetAvatarEl($("tagB1Av"), tB.f1);
+    tagSetAvatarEl($("tagB2Av"), tB.f2);
+    $("tagBNames").textContent = tB.name;
+    $("tagBMiniStats").textContent = "P" + tB.p + " · S" + tB.s + " · T" + tB.t;
+    $("tagBComboLine").textContent = "⚡ COMBO!! " + TAG_ATTR_META[tB.bonusKey].label + " ×2 · 奥義 " + genTagSpecialMove(tB);
+  } else {
+    tagSetAvatarEl($("tagB1Av"), null); tagSetAvatarEl($("tagB2Av"), null);
+    $("tagBNames").textContent = "チームB（2人選択）";
+    $("tagBMiniStats").textContent = "";
+    $("tagBComboLine").textContent = "";
+  }
+
+  $("tagAScore").textContent = tagMatch ? String(tagMatch.sA) : "0";
+  $("tagBScore").textContent = tagMatch ? String(tagMatch.sB) : "0";
+  $("tagOfficialLine").textContent = "📅 " + dk + " 公式タッグ戦（JST 0時切替）";
+}
+
+function toggleTagPick(side, id) {
+  var arr = side === "A" ? tagTeamA : tagTeamB;
+  var other = side === "A" ? tagTeamB : tagTeamA;
+  if (other.indexOf(id) >= 0) return;
+  var idx = arr.indexOf(id);
+  if (idx >= 0) {
+    arr.splice(idx, 1);
+  } else {
+    if (arr.length >= 2) arr.shift();
+    arr.push(id);
+  }
+  resetTagMatch();
+  renderTagPickers();
+  renderTagHeader();
+}
+
+function shuffleTagTeams() {
+  var all = allFightersList();
+  if (all.length < 4) { showToast("選手が4人以上必要だよ"); return; }
+  var pool = all.slice();
+  for (var i = pool.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+  }
+  tagTeamA = [pool[0].id, pool[1].id];
+  tagTeamB = [pool[2].id, pool[3].id];
+  resetTagMatch();
+  renderTagPickers();
+  renderTagHeader();
+}
+
+function resetTagMatch() {
+  tagStopAuto();
+  tagMatch = null;
+  var log = $("tagBattleLog"); if (log) log.innerHTML = "";
+  var wa = $("tagWinnerArea"); if (wa) { wa.style.display = "none"; wa.innerHTML = ""; }
+  var am = $("tagAMarks"); if (am) am.innerHTML = "";
+  var bm = $("tagBMarks"); if (bm) bm.innerHTML = "";
+  var rb = $("tagResetBtn"); if (rb) rb.style.display = "none";
+  renderTagHeader();
+}
+
+function startTagMatch(mode, autoPlay) {
+  if (tagTeamA.length < 2 || tagTeamB.length < 2) {
+    showToast("両チームとも2人ずつ選んでね！");
+    return;
+  }
+  resetTagMatch();
+  var dk = jstDateKey();
+  var fA1 = findFighter(tagTeamA[0]), fA2 = findFighter(tagTeamA[1]);
+  var fB1 = findFighter(tagTeamB[0]), fB2 = findFighter(tagTeamB[1]);
+  var seedBase = mode === "official"
+    ? ("TAG|" + dk + "|" + fighterSeedKey(fA1) + "+" + fighterSeedKey(fA2) + "|VS|" + fighterSeedKey(fB1) + "+" + fighterSeedKey(fB2))
+    : ("TAG_RND|" + Date.now() + "|" + Math.random());
+
+  var teamA = tagComboStat(fA1, fA2, seedBase + "|A");
+  var teamB = tagComboStat(fB1, fB2, seedBase + "|B");
+
+  tagMatch = {
+    mode: mode,
+    dateKey: dk,
+    seedBase: seedBase,
+    teamA: teamA,
+    teamB: teamB,
+    sA: 0, sB: 0,
+    setNo: 1, ballNo: 0,
+    finished: false,
+    winner: 0,
+    logs: []
+  };
+  $("tagResetBtn").style.display = "inline-block";
+  renderTagHeader();
+  if (autoPlay) tagPlayAuto();
+  else stepTagMatch();
+}
+
+function stepTagMatch() {
+  if (!tagMatch) { startTagMatch("official", false); return; }
+  if (tagMatch.finished) return;
+
+  tagMatch.ballNo++;
+  var stepSeed = tagMatch.seedBase + "|S" + tagMatch.setNo + "|B" + tagMatch.ballNo;
+  var rnd = mulberry32(fnv1a(stepSeed));
+  var mA = tagRollMove(tagMatch.teamA, rnd());
+  var mB = tagRollMove(tagMatch.teamB, rnd());
+  var res = judgeRound(mA, mB);
+  if (res === 0 && tagMatch.ballNo >= SD_CAP) {
+    res = rnd() < 0.5 ? 1 : 2;
+  }
+
+  var comboHit = false;
+  if (res === 1 && mA === tagMatch.teamA.bonusKey) comboHit = true;
+  if (res === 2 && mB === tagMatch.teamB.bonusKey) comboHit = true;
+
+  var mLabel = function (m) {
+    return m === "power" ? "🔥パワー" : (m === "speed" ? "⚡スピード" : "🌀技巧");
+  };
+  var txt = "第" + tagMatch.setNo + "セット";
+  if (tagMatch.ballNo > 1) txt += "（SD" + tagMatch.ballNo + "球目）";
+  txt += "：" + mLabel(mA) + " vs " + mLabel(mB) + " → ";
+  if (res === 0) {
+    txt += "あいこ！ サドンデスへ";
+  } else if (res === 1) {
+    tagMatch.sA++;
+    if (comboHit) {
+      var mvA = genTagSpecialMove(tagMatch.teamA);
+      txt += "⚡奥義発動 " + mvA + "！ 🟢 チームA 得点！";
+    } else {
+      txt += "🟢 チームA 得点！";
+    }
+    tagMatch.setNo++;
+    tagMatch.ballNo = 0;
+  } else {
+    tagMatch.sB++;
+    if (comboHit) {
+      var mvB = genTagSpecialMove(tagMatch.teamB);
+      txt += "⚡奥義発動 " + mvB + "！ 🔴 チームB 得点！";
+    } else {
+      txt += "🔴 チームB 得点！";
+    }
+    tagMatch.setNo++;
+    tagMatch.ballNo = 0;
+  }
+
+  tagMatch.logs.push({ text: txt, res: res, comboHit: comboHit });
+  var logEl = $("tagBattleLog");
+  if (logEl) {
+    var div = document.createElement("div");
+    div.className = "log-item" + (comboHit ? " combo-hit" : "");
+    div.textContent = txt;
+    logEl.appendChild(div);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  if (tagMatch.sA >= 3 || tagMatch.sB >= 3) {
+    tagMatch.finished = true;
+    tagMatch.winner = tagMatch.sA > tagMatch.sB ? 1 : 2;
+    tagStopAuto();
+    renderTagWinner();
+  }
+  renderTagHeader();
+}
+
+function tagPlayAuto() {
+  tagStopAuto();
+  if (!tagMatch || tagMatch.finished) return;
+  stepTagMatch();
+  if (tagMatch && !tagMatch.finished) {
+    tagAutoTimer = setTimeout(tagPlayAuto, 260);
+  }
+}
+
+function tagShareText() {
+  if (!tagMatch || !tagMatch.finished) return "";
+  var winTeam = tagMatch.winner === 1 ? tagMatch.teamA : tagMatch.teamB;
+  var lines = [
+    "🤝 ブルスカ・ウィンブルドン タッグ戦結果",
+    tagMatch.mode === "official" ? "📅 " + tagMatch.dateKey + " 公式タッグ戦" : "🎲 ランダムタッグ戦",
+    "🏆 勝者：" + winTeam.name + "（⚡" + TAG_ATTR_META[winTeam.bonusKey].label + "×2）",
+    "📊 セット：" + tagMatch.sA + " - " + tagMatch.sB + "（先に3セット）",
+    "⚡ 決まり手奥義：" + genTagSpecialMove(winTeam),
+    "#ブルスカウィンブルドン",
+    pageUrl()
+  ];
+  return lines.join("\n");
+}
+
+function renderTagWinner() {
+  var wa = $("tagWinnerArea");
+  if (!wa || !tagMatch) return;
+  var winTeam = tagMatch.winner === 1 ? tagMatch.teamA : tagMatch.teamB;
+  var winMove = genTagSpecialMove(winTeam);
+  var modeLine = tagMatch.mode === "official" ? "📅 " + tagMatch.dateKey + " 公式タッグ戦" : "🎲 ランダムタッグ戦";
+  var shareTxt = tagShareText();
+
+  wa.innerHTML = "";
+  wa.style.display = "block";
+  wa.innerHTML = '' +
+    '<div class="winner-banner">' +
+      '<div class="winner-mode">' + escapeHtml(modeLine) + '</div>' +
+      '<div class="winner-title">🏆 ' + escapeHtml(winTeam.name) + ' の勝利！（' + tagMatch.sA + ' - ' + tagMatch.sB + '）</div>' +
+      '<div class="winner-mode">⚡ ' + escapeHtml(TAG_ATTR_META[winTeam.bonusKey].label + "×2") + ' · 奥義：' + escapeHtml(winMove) + '</div>' +
+    '</div>' +
+    '<div class="share-box" id="tagShareBox">' + escapeHtml(shareTxt) + '</div>' +
+    '<div class="copy-row">' +
+      '<button type="button" class="btn-primary btn-sm" id="tagCopyBtn">📋 結果をコピー</button>' +
+      '<button type="button" class="btn-accent btn-sm" id="tagPostBtn">Blueskyに投稿</button>' +
+      '<button type="button" class="btn-ghost btn-sm" id="tagCardBtn">📷 結果カード画像を作る</button>' +
+    '</div>';
+  $("tagCardBtn").addEventListener("click", openTagCard);
+  $("tagCopyBtn").addEventListener("click", function () { copyText(shareTxt, "結果をコピーしたよ！"); });
+  $("tagPostBtn").addEventListener("click", function () {
+    window.open("https://bsky.app/intent/compose?text=" + encodeURIComponent(shareTxt), "_blank", "noopener");
+  });
+}
+
+function openTagCard() {
+  if (!tagMatch || !tagMatch.finished) return;
+  showToast("📷 タッグ結果カードを作ってるよ…");
+  var tA = tagMatch.teamA, tB = tagMatch.teamB;
+  var dk = tagMatch.dateKey || jstDateKey();
+  var render = function (imgs) {
+    return function (ratio) {
+      return cardRender(function (noImages) { return buildTagCard(noImages, imgs); }, ratio);
+    };
+  };
+  Promise.all([
+    cardLoadImage(cardAvatarSrc(tA.f1)),
+    cardLoadImage(cardAvatarSrc(tA.f2)),
+    cardLoadImage(cardAvatarSrc(tB.f1)),
+    cardLoadImage(cardAvatarSrc(tB.f2))
+  ]).then(function (imgs) {
+    showCardModal("blueska-tag-" + dk + ".png", "タッグ戦の結果カード", render(imgs));
+  }, function () {
+    showCardModal("blueska-tag-" + dk + ".png", "タッグ戦の結果カード", render(null));
+  });
+}
+
+function buildTagCard(noImages, imgs) {
+  var w = CARD_W, h = CARD_MIN_H;
+  var c = cardNew(w, h), ctx = c.ctx;
+  if (!ctx) return { canvas: c.canvas, ctx: ctx, w: w, h: h };
+  cardPaintCourt(ctx, w, h);
+  cardHeader(ctx, w, "🤝 ブルスカ・タッグ戦",
+    tagMatch.mode === "official" ? "📅 " + tagMatch.dateKey + " 公式タッグ戦" : "🎲 ランダムタッグ戦");
+
+  var drawTeam = function (team, cx, cy, isWin, i1, i2) {
+    var img1 = (!noImages && imgs) ? imgs[i1] : null;
+    var img2 = (!noImages && imgs) ? imgs[i2] : null;
+    var avS = 140;
+    cardDrawAvatar(ctx, team.f1, img1, cx - avS - 10, cy - avS / 2, avS, 6);
+    cardDrawAvatar(ctx, team.f2, img2, cx + 10, cy - avS / 2, avS, 6);
+    if (isWin) {
+      cardFont(ctx, "900", 34);
+      ctx.fillStyle = "#f5d76e";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText("🏆 WIN!", cx, cy - avS / 2 - 24);
+    }
+    var nmSize = cardFitSize(ctx, team.name, 420, 30, 18, "900");
+    cardFont(ctx, "900", nmSize);
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(team.name, cx, cy + avS / 2 + 48);
+
+    cardFont(ctx, "800", 24);
+    ctx.fillStyle = "#f5d76e";
+    ctx.fillText("⚡ COMBO!! " + TAG_ATTR_META[team.bonusKey].label + " ×2", cx, cy + avS / 2 + 90);
+
+    cardFont(ctx, "700", 22);
+    ctx.fillStyle = "rgba(255,255,255,0.82)";
+    ctx.fillText("P" + team.p + " · S" + team.s + " · T" + team.t, cx, cy + avS / 2 + 126);
+  };
+
+  drawTeam(tagMatch.teamA, 285, 500, tagMatch.winner === 1, 0, 1);
+  drawTeam(tagMatch.teamB, 795, 500, tagMatch.winner === 2, 2, 3);
+
+  cardFont(ctx, "900", 48);
+  ctx.fillStyle = "#f5d76e";
+  ctx.textAlign = "center";
+  ctx.fillText("VS", w / 2, 515);
+
+  cardFont(ctx, "900", 112);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(tagMatch.sA + "  -  " + tagMatch.sB, w / 2, 870);
+
+  cardFont(ctx, "800", 30);
+  ctx.fillStyle = "#a8e6cf";
+  var winTeam = tagMatch.winner === 1 ? tagMatch.teamA : tagMatch.teamB;
+  ctx.fillText("🏆 " + winTeam.name + " WIN!", w / 2, 945);
+
+  var winMove = genTagSpecialMove(winTeam);
+  var mvSize = cardFitSize(ctx, "⚡ " + winMove, 960, 30, 18, "900");
+  cardFont(ctx, "900", mvSize);
+  ctx.fillStyle = "#f5d76e";
+  ctx.fillText("⚡ " + winMove, w / 2, 1010);
+
+  cardFooter(ctx, w, h);
+  return { canvas: c.canvas, ctx: ctx, w: w, h: h };
+}
+
+/* ---------- Tag Tournament ---------- */
+var tagTourTeams = [];
+var tagTourResult = null;
+
+function setTagSubMode(sub) {
+  var isTour = sub === "tour";
+  if ($("tagSubDuel")) $("tagSubDuel").hidden = isTour;
+  if ($("tagSubTour")) $("tagSubTour").hidden = !isTour;
+  if ($("tagSubDuelBtn")) $("tagSubDuelBtn").classList.toggle("on", !isTour);
+  if ($("tagSubTourBtn")) $("tagSubTourBtn").classList.toggle("on", isTour);
+}
+
+function renderTagTourTeams() {
+  var el = $("tagTourTeamList");
+  var cnt = $("tagTourCountLine");
+  if (cnt) cnt.textContent = "登録チーム：" + tagTourTeams.length + " / 8（2〜8チームで開始）";
+  if (!el) return;
+  el.innerHTML = "";
+  if (!tagTourTeams.length) {
+    var empty = document.createElement("div");
+    empty.style.cssText = "font-size:12px; opacity:0.65; padding:8px 0;";
+    empty.textContent = "まだチームが登録されていません。「おまかせ」か「チームA/Bを登録」で追加してね。";
+    el.appendChild(empty);
+    return;
+  }
+  for (var i = 0; i < tagTourTeams.length; i++) {
+    (function (idx) {
+      var tm = tagTourTeams[idx];
+      var row = document.createElement("div");
+      row.className = "tag-tour-item";
+      var main = document.createElement("div");
+      main.className = "tag-tour-item-main";
+      var nm = document.createElement("div");
+      nm.className = "tag-tour-item-name";
+      nm.textContent = (idx + 1) + ". " + tm.name;
+      var sub = document.createElement("div");
+      sub.className = "tag-tour-item-sub";
+      sub.textContent = tm.f1.name + " & " + tm.f2.name + " · ⚡" + TAG_ATTR_META[tm.bonusKey].label + "×2 · P" + tm.p + "/S" + tm.s + "/T" + tm.t;
+      main.appendChild(nm);
+      main.appendChild(sub);
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "btn-ghost btn-sm";
+      del.textContent = "×";
+      del.addEventListener("click", function () {
+        tagTourTeams.splice(idx, 1);
+        renderTagTourTeams();
+      });
+      row.appendChild(main);
+      row.appendChild(del);
+      el.appendChild(row);
+    })(i);
+  }
+}
+
+function tagTourAutoBuild(teamCount) {
+  var all = allFightersList().slice();
+  if (all.length < teamCount * 2) {
+    showToast("選手が足りないよ（" + (teamCount * 2) + "人必要 / 現在" + all.length + "人）");
+    return;
+  }
+  for (var i = all.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = all[i]; all[i] = all[j]; all[j] = tmp;
+  }
+  var dk = jstDateKey();
+  tagTourTeams = [];
+  for (var k = 0; k < teamCount; k++) {
+    var f1 = all[k * 2], f2 = all[k * 2 + 1];
+    var k1 = fighterSeedKey(f1), k2 = fighterSeedKey(f2);
+    var pairKey = k1 < k2 ? (k1 + "+" + k2) : (k2 + "+" + k1);
+    tagTourTeams.push(tagComboStat(f1, f2, "TAG|" + dk + "|" + pairKey + "|TT" + k));
+  }
+  renderTagTourTeams();
+  showToast(teamCount + "チームを自動編成したよ！");
+}
+
+function tagTourAddFromSide(side) {
+  if (tagTourTeams.length >= 8) {
+    showToast("最大8チームまでだよ！");
+    return;
+  }
+  var arr = side === "A" ? tagTeamA : tagTeamB;
+  if (arr.length < 2) {
+    showToast("先に1対1タッグ画面でチーム" + side + "の2人を選んでね");
+    return;
+  }
+  var tm = tagBuildTeamPreview(arr, jstDateKey(), side);
+  if (!tm) return;
+  tagTourTeams.push(tm);
+  renderTagTourTeams();
+  showToast("「" + tm.name + "」を登録したよ！");
+}
+
+function simTagMatch(tA, tB, seedBase) {
+  var sA = 0, sB = 0, setNo = 1, ballNo = 0;
+  var guard = 0;
+  while (sA < 3 && sB < 3 && guard < 120) {
+    guard++;
+    ballNo++;
+    var rnd = mulberry32(fnv1a(seedBase + "|S" + setNo + "|B" + ballNo));
+    var mA = tagRollMove(tA, rnd());
+    var mB = tagRollMove(tB, rnd());
+    var res = judgeRound(mA, mB);
+    if (res === 0 && ballNo >= SD_CAP) {
+      res = rnd() < 0.5 ? 1 : 2;
+    }
+    if (res === 1) { sA++; setNo++; ballNo = 0; }
+    else if (res === 2) { sB++; setNo++; ballNo = 0; }
+  }
+  if (sA === sB) sA++;
+  var winIdx = sA > sB ? 1 : 2;
+  var winner = winIdx === 1 ? tA : tB;
+  return {
+    teamA: tA, teamB: tB, sA: sA, sB: sB,
+    winner: winner, winIdx: winIdx,
+    winMove: genTagSpecialMove(winner)
+  };
+}
+
+function startTagTournament(mode) {
+  if (tagTourTeams.length < 2) {
+    showToast("2チーム以上登録してね（おまかせボタンでもOK）");
+    return;
+  }
+  var dk = jstDateKey();
+  var baseSeed = mode === "official" ? ("TAG_TOUR|" + dk) : ("TAG_TOUR_RND|" + Date.now() + "|" + Math.random());
+  var cur = tagTourTeams.slice();
+  if (mode === "random") {
+    for (var i = cur.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = cur[i]; cur[i] = cur[j]; cur[j] = tmp;
+    }
+  }
+  var rounds = [];
+  var rNo = 1;
+  while (cur.length > 1) {
+    var next = [];
+    var matches = [];
+    for (var k = 0; k < cur.length; k += 2) {
+      if (k + 1 >= cur.length) {
+        matches.push({ bye: true, teamA: cur[k], winner: cur[k] });
+        next.push(cur[k]);
+      } else {
+        var res = simTagMatch(cur[k], cur[k + 1], baseSeed + "|R" + rNo + "|M" + (k / 2));
+        matches.push(res);
+        next.push(res.winner);
+      }
+    }
+    rounds.push({ roundNo: rNo, matches: matches });
+    cur = next;
+    rNo++;
+  }
+  var totalR = rounds.length;
+  for (var ri = 0; ri < totalR; ri++) {
+    var rem = totalR - ri;
+    rounds[ri].label = rem === 1 ? "🏆 決勝" : (rem === 2 ? "準決勝" : "第" + (ri + 1) + "回戦");
+  }
+  tagTourResult = {
+    mode: mode, dateKey: dk, rounds: rounds,
+    champion: cur[0], champMove: genTagSpecialMove(cur[0])
+  };
+  renderTagTournament();
+}
+
+function tagTourShareText() {
+  if (!tagTourResult || !tagTourResult.champion) return "";
+  var ch = tagTourResult.champion;
+  var lines = [
+    "🤝 ブルスカ・ウィンブルドン タッグトーナメント結果",
+    tagTourResult.mode === "official" ? "📅 " + tagTourResult.dateKey + " 公式タッグトナメ" : "🎲 ランダムタッグトナメ",
+    "参加" + tagTourTeams.length + "チーム",
+    "🏆 優勝：" + ch.name + (ch.name === (ch.f1.name + " & " + ch.f2.name) ? "" : "（" + ch.f1.name + " & " + ch.f2.name + "）"),
+    "⚡ 決まり手奥義：" + tagTourResult.champMove,
+    "#ブルスカウィンブルドン",
+    pageUrl()
+  ];
+  return lines.join("\n");
+}
+
+function renderTagTournament() {
+  var rEl = $("tagTourRounds");
+  var wEl = $("tagTourWinnerArea");
+  if (!rEl || !wEl || !tagTourResult) return;
+  rEl.innerHTML = "";
+  for (var i = 0; i < tagTourResult.rounds.length; i++) {
+    var rd = tagTourResult.rounds[i];
+    var box = document.createElement("div");
+    box.className = "tag-tour-round";
+    var hd = document.createElement("div");
+    hd.className = "tag-tour-round-title";
+    hd.textContent = rd.label;
+    box.appendChild(hd);
+    for (var j = 0; j < rd.matches.length; j++) {
+      var m = rd.matches[j];
+      var item = document.createElement("div");
+      item.className = "tag-tour-match";
+      if (m.bye) {
+        item.innerHTML = '<div class="tag-tour-match-row"><span>' + escapeHtml(m.teamA.name) + '</span><span>不戦勝（シード）</span></div>';
+      } else {
+        var aWin = m.winIdx === 1;
+        item.innerHTML =
+          '<div class="tag-tour-match-row">' +
+            '<span>' + (aWin ? "🏆 " : "") + escapeHtml(m.teamA.name) + '</span>' +
+            '<span>' + m.sA + ' - ' + m.sB + '</span>' +
+            '<span>' + (!aWin ? "🏆 " : "") + escapeHtml(m.teamB.name) + '</span>' +
+          '</div>' +
+          '<div class="tag-tour-match-move">⚡ 決まり手：' + escapeHtml(m.winMove) + '</div>';
+      }
+      box.appendChild(item);
+    }
+    rEl.appendChild(box);
+  }
+  var ch = tagTourResult.champion;
+  var tourShare = tagTourShareText();
+  wEl.style.display = "block";
+  wEl.innerHTML =
+    '<div class="winner-banner">' +
+      '<div class="winner-mode">' + (tagTourResult.mode === "official" ? "📅 " + tagTourResult.dateKey + " 公式タッグトナメ" : "🎲 ランダムタッグトナメ") + '</div>' +
+      '<div class="winner-title">🏆 優勝：' + escapeHtml(ch.name) + '</div>' +
+      '<div class="winner-mode">' + escapeHtml(ch.f1.name + " & " + ch.f2.name) + ' · ⚡ ' + TAG_ATTR_META[ch.bonusKey].label + '×2 · 奥義：' + escapeHtml(tagTourResult.champMove) + '</div>' +
+    '</div>' +
+    '<div class="share-box" id="tagTourShareBox">' + escapeHtml(tourShare) + '</div>' +
+    '<div class="copy-row">' +
+      '<button type="button" class="btn-primary btn-sm" id="tagTourCopyBtn">📋 結果をコピー</button>' +
+      '<button type="button" class="btn-accent btn-sm" id="tagTourPostBtn">Blueskyに投稿</button>' +
+      '<button type="button" class="btn-ghost btn-sm" id="tagTourCardBtn">📷 優勝カード画像を作る</button>' +
+    '</div>';
+  $("tagTourCardBtn").addEventListener("click", openTagTourCard);
+  $("tagTourCopyBtn").addEventListener("click", function () { copyText(tourShare, "結果をコピーしたよ！"); });
+  $("tagTourPostBtn").addEventListener("click", function () {
+    window.open("https://bsky.app/intent/compose?text=" + encodeURIComponent(tourShare), "_blank", "noopener");
+  });
+}
+
+function openTagTourCard() {
+  if (!tagTourResult || !tagTourResult.champion) return;
+  showToast("📷 タッグトナメ結果カードを作ってるよ…");
+  var ch = tagTourResult.champion;
+  var dk = tagTourResult.dateKey || jstDateKey();
+  var render = function (imgs) {
+    return function (ratio) {
+      return cardRender(function (noImages) { return buildTagTourCard(noImages, imgs); }, ratio);
+    };
+  };
+  Promise.all([
+    cardLoadImage(cardAvatarSrc(ch.f1)),
+    cardLoadImage(cardAvatarSrc(ch.f2))
+  ]).then(function (imgs) {
+    showCardModal("blueska-tag-tour-" + dk + ".png", "タッグトーナメント結果", render(imgs));
+  }, function () {
+    showCardModal("blueska-tag-tour-" + dk + ".png", "タッグトーナメント結果", render(null));
+  });
+}
+
+function buildTagTourCard(noImages, imgs) {
+  var rows = [];
+  for (var i = 0; i < tagTourResult.rounds.length; i++) {
+    var rd = tagTourResult.rounds[i];
+    rows.push({ kind: "head", text: rd.label });
+    for (var j = 0; j < rd.matches.length; j++) {
+      var m = rd.matches[j];
+      if (m.bye) {
+        rows.push({ kind: "match", text: m.teamA.name + " （シード）" });
+      } else {
+        rows.push({ kind: "match", text: m.teamA.name + "  " + m.sA + "-" + m.sB + "  " + m.teamB.name });
+      }
+    }
+  }
+  var w = CARD_W;
+  var listH = rows.length * 44 + 40;
+  var h = Math.max(CARD_MIN_H, 760 + listH + 120);
+  var c = cardNew(w, h), ctx = c.ctx;
+  if (!ctx) return { canvas: c.canvas, ctx: ctx, w: w, h: h };
+  cardPaintCourt(ctx, w, h);
+  cardHeader(ctx, w, "🏆 ブルスカ・タッグトナメ",
+    tagTourResult.mode === "official" ? "📅 " + tagTourResult.dateKey + " 公式タッグトナメ" : "🎲 ランダムタッグトナメ");
+
+  var ch = tagTourResult.champion;
+  var avS = 140;
+  cardDrawAvatar(ctx, ch.f1, (!noImages && imgs) ? imgs[0] : null, w / 2 - avS - 12, 290, avS, 6);
+  cardDrawAvatar(ctx, ch.f2, (!noImages && imgs) ? imgs[1] : null, w / 2 + 12, 290, avS, 6);
+
+  var nmSize = cardFitSize(ctx, "🏆 優勝：" + ch.name, 940, 42, 22, "900");
+  cardFont(ctx, "900", nmSize);
+  ctx.fillStyle = "#f5d76e";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("🏆 優勝：" + ch.name, w / 2, 495);
+
+  cardFont(ctx, "700", 24);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(ch.f1.name + " & " + ch.f2.name + " · ⚡ " + TAG_ATTR_META[ch.bonusKey].label + "×2", w / 2, 538);
+
+  var mvSize = cardFitSize(ctx, "⚡ " + tagTourResult.champMove, 940, 28, 18, "900");
+  cardFont(ctx, "900", mvSize);
+  ctx.fillStyle = "#a8e6cf";
+  ctx.fillText("⚡ " + tagTourResult.champMove, w / 2, 585);
+
+  var y = 655;
+  for (var r = 0; r < rows.length; r++) {
+    var rw = rows[r];
+    if (rw.kind === "head") {
+      cardFont(ctx, "900", 24);
+      ctx.fillStyle = "#f5d76e";
+      ctx.fillText(rw.text, w / 2, y);
+    } else {
+      var ms = cardFitSize(ctx, rw.text, 940, 24, 16, "700");
+      cardFont(ctx, "700", ms);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(rw.text, w / 2, y);
+    }
+    y += 44;
+  }
+
+  cardFooter(ctx, w, h);
+  return { canvas: c.canvas, ctx: ctx, w: w, h: h };
+}
+
+function initTagUI() {
+  tagEnsureDefaults();
+  renderTagPickers();
+  renderTagHeader();
+  var sh = $("tagShuffleBtn");
+  if (sh) sh.addEventListener("click", shuffleTagTeams);
+  var b1 = $("tagStartOfficialBtn");
+  if (b1) b1.addEventListener("click", function () { startTagMatch("official", true); });
+  var b2 = $("tagRandomBtn");
+  if (b2) b2.addEventListener("click", function () { startTagMatch("random", true); });
+  var b3 = $("tagStepBtn");
+  if (b3) b3.addEventListener("click", stepTagMatch);
+  var b4 = $("tagResetBtn");
+  if (b4) b4.addEventListener("click", resetTagMatch);
+
+  if ($("tagSubDuelBtn")) $("tagSubDuelBtn").addEventListener("click", function () { setTagSubMode("duel"); });
+  if ($("tagSubTourBtn")) $("tagSubTourBtn").addEventListener("click", function () { setTagSubMode("tour"); });
+  if ($("tagTourAuto4Btn")) $("tagTourAuto4Btn").addEventListener("click", function () { tagTourAutoBuild(4); });
+  if ($("tagTourAuto8Btn")) $("tagTourAuto8Btn").addEventListener("click", function () { tagTourAutoBuild(8); });
+  if ($("tagTourAddABtn")) $("tagTourAddABtn").addEventListener("click", function () { tagTourAddFromSide("A"); });
+  if ($("tagTourAddBBtn")) $("tagTourAddBBtn").addEventListener("click", function () { tagTourAddFromSide("B"); });
+  if ($("tagTourClearBtn")) $("tagTourClearBtn").addEventListener("click", function () {
+    tagTourTeams = [];
+    tagTourResult = null;
+    renderTagTourTeams();
+    if ($("tagTourRounds")) $("tagTourRounds").innerHTML = "";
+    if ($("tagTourWinnerArea")) $("tagTourWinnerArea").style.display = "none";
+  });
+  if ($("tagTourOfficialBtn")) $("tagTourOfficialBtn").addEventListener("click", function () { startTagTournament("official"); });
+  if ($("tagTourRandomBtn")) $("tagTourRandomBtn").addEventListener("click", function () { startTagTournament("random"); });
+  renderTagTourTeams();
+
+  ["tagANameInput", "tagBNameInput"].forEach(function (inpId) {
+    var inp = $(inpId);
+    if (!inp) return;
+    inp.addEventListener("input", function () {
+      if (tagMatch && !tagMatch.finished) {
+        var side = inpId === "tagANameInput" ? "A" : "B";
+        var tm = side === "A" ? tagMatch.teamA : tagMatch.teamB;
+        var v = inp.value.trim();
+        tm.name = v || (tm.f1.name + " & " + tm.f2.name);
+      }
+      renderTagHeader();
+    });
+  });
+
+  document.addEventListener("click", function (ev) {
+    var tp = ev.target.closest("[data-tagpick]");
+    if (tp) {
+      toggleTagPick(tp.getAttribute("data-tagpick"), tp.getAttribute("data-id"));
+    }
+  });
+}
+
 /* ---------- Boot ---------- */
 loadState();
 initTournamentUI();
+initTagUI();
 renderAll();
 resetMatch();
 
